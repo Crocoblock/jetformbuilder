@@ -7,6 +7,7 @@ use Jet_Form_Builder\Actions\Methods\Object_Dynamic_Property;
 use Jet_Form_Builder\Classes\Tools;
 use Jet_Form_Builder\Actions\Methods\Base_Object_Property;
 use Jet_Form_Builder\Exceptions\Silence_Exception;
+use JFB_Compatibility\Jet_Engine\Term_Repeater_Separate_Fields;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -58,6 +59,14 @@ class Term_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 
 		foreach ( $this->value as $key => $value ) {
 			update_term_meta( $id, $key, $value );
+
+			// Sync must mirror the value actually persisted (post sanitize_meta(), post any
+			// update_term_metadata short-circuit filter), not the pre-write $value - otherwise
+			// a mutating sanitizer or a rejected write can desync the separate-field rows from
+			// what is genuinely stored under the top-level key.
+			$stored_value = get_term_meta( $id, $key, true );
+
+			Term_Repeater_Separate_Fields::sync( (int) $id, $key, $stored_value );
 		}
 	}
 

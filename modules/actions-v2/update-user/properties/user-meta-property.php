@@ -7,6 +7,7 @@ use Jet_Form_Builder\Actions\Methods\Abstract_Modifier;
 use Jet_Form_Builder\Actions\Methods\Base_Object_Property;
 use Jet_Form_Builder\Actions\Methods\Object_Dynamic_Property;
 use Jet_Form_Builder\Classes\Tools;
+use JFB_Compatibility\Jet_Engine\User_Repeater_Separate_Fields;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -37,7 +38,17 @@ class User_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 	}
 
 	public function is_supported( string $key, $value ): bool {
-		return ! in_array( remove_accents( $key ), self::get_restricted_keys(), true );
+		return ! self::is_restricted_key( $key );
+	}
+
+	public static function is_restricted_key( string $key ): bool {
+		$key = strtolower( remove_accents( rtrim( wp_unslash( $key ), ' ' ) ) );
+		foreach ( self::get_restricted_keys() as $restricted_key ) {
+			if ( is_string( $restricted_key ) && strtolower( remove_accents( rtrim( wp_unslash( $restricted_key ), ' ' ) ) ) === $key ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public function do_before( string $key, $value, Abstract_Modifier $modifier ) {
@@ -52,7 +63,17 @@ class User_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 
 	public function do_after( Abstract_Modifier $modifier ) {
 		foreach ( $this->meta as $key => $value ) {
-			update_user_meta( $modifier->source_arr['ID'], $key, $value );
+			$user_id = (int) $modifier->source_arr['ID'];
+
+			update_user_meta( $user_id, $key, $value );
+
+			// Sync must mirror the value actually persisted (post sanitize_meta(), post any
+			// update_user_metadata short-circuit filter), not the pre-write $value - otherwise
+			// a mutating sanitizer or a rejected write can desync the separate-field rows from
+			// what is genuinely stored under the top-level key.
+			$stored_value = get_user_meta( $user_id, $key, true );
+
+			User_Repeater_Separate_Fields::sync( $user_id, $key, $stored_value, self::get_restricted_keys() );
 		}
 	}
 

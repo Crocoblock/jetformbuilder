@@ -70,6 +70,8 @@ tests/wpunit/*
 !tests/wpunit/DataHtmlSanitizeTest.php
 !tests/wpunit/AttributeShortcodeTest.php
 !tests/wpunit/UpdateUserTargetCapabilityTest.php
+!tests/wpunit/UpdateUserRepeaterSeparateFieldsTest.php
+!tests/wpunit/InsertTermRepeaterSeparateFieldsTest.php
 !tests/wpunit/PostStatusFromFieldTest.php
 !tests/wpunit/DefaultShortcodeDataTest.php
 !tests/wpunit/AdminColumnsFuzzTest.php

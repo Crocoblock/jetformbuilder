@@ -1426,6 +1426,25 @@ class Tools {
 		$post = get_post( absint( $post_id ) );
 	}
 
+	/**
+	 * Flatten a submitted repeater value for storage under a single meta key,
+	 * renaming each row's top-level item keys through $fields_map.
+	 *
+	 * Only the first level of a row's keys is mapped. If a row's item value is
+	 * itself a repeater value (a nested repeater), it is kept verbatim - its own
+	 * child keys are not renamed and not recursed into. Consequently, when the
+	 * target meta box has JetEngine's "Save as separate fields" enabled on a
+	 * nested repeater, the separate-field mirror (User_Repeater_Separate_Fields /
+	 * Term_Repeater_Separate_Fields) cannot find leaves whose submitted keys
+	 * differ from the schema's child field names, because JetEngine's own
+	 * Jet_Engine_Repeater_Utils::collect_scalar_leaf_values() skips any child key
+	 * absent from the submitted row.
+	 *
+	 * @param array $value      Submitted repeater rows.
+	 * @param array $fields_map Form field key => target meta/item key map.
+	 *
+	 * @return array
+	 */
 	public static function prepare_repeater_value( $value, $fields_map ): array {
 		$prepared_value = array();
 

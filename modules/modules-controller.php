@@ -30,6 +30,7 @@ class Modules_Controller implements Module_Controller_It {
 			new Logger\Module(),
 			new Dev\Module(),
 			new Post_Type\Module(),
+			new Form_Api\Module(),
 			new Bulk_Options\Module(),
 			new Block_Parsers\Module(),
 			new Webhook\Module(),

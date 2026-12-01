@@ -64,3 +64,8 @@ tests/_envs/.env.local
 tests/_output/*
 !tests/_output/.gitignore
 tests/_support/_generated/
+
+# Form API integration checks
+!tests/integration/
+tests/integration/*
+!tests/integration/form-api/

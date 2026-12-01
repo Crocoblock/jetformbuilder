@@ -1,0 +1,12 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": null,
+	"phpVersion": "8.2",
+	"plugins": [ "../../../.." ],
+	"port": 8891,
+	"testsEnvironment": false,
+	"config": {
+		"WP_DEBUG": false,
+		"AUTOSAVE_INTERVAL": 3600
+	}
+}

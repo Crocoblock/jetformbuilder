@@ -29,7 +29,9 @@ class Request_Handler {
 	 */
 	public function set_form_data() {
 		$this->_fields = Block_Helper::get_blocks_by_post(
-			jet_fb_handler()->get_form_id()
+			jet_fb_handler()->get_form_id(),
+			true,
+			true
 		);
 
 		do_action( 'jet-form-builder/request' );

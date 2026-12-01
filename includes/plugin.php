@@ -19,6 +19,7 @@ use JFB_Components\Module\Base_Module_Handle_It;
 use JFB_Components\Module\Base_Module_It;
 use JFB_Components\Module\Base_Module_Url_It;
 use JFB_Modules\Modules_Controller;
+use JFB_Modules\Form_Api\Api as Form_Api;
 use Jet_Form_Builder\Presets\Preset_Manager;
 
 if ( ! defined( 'WPINC' ) ) {
@@ -132,6 +133,17 @@ final class Plugin {
 
 	public function plugin_dir( string $path = '' ): string {
 		return JET_FORM_BUILDER_PATH . $path;
+	}
+
+	/**
+	 * Form API: read, validate, plan and apply form changes.
+	 *
+	 * @since 3.7.0
+	 *
+	 * @return Form_Api
+	 */
+	public function form_api(): Form_Api {
+		return $this->module( 'form-api' )->get_api();
 	}
 
 	/**

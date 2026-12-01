@@ -87,6 +87,8 @@ $wpdb->query( "DELETE FROM {$wpdb->options} WHERE {$options_condition}" );
 
 // phpcs:enable WordPress.DB.PreparedSQL
 
+JFB_Modules\Form_Api\Persistence\Store::uninstall();
+
 $forms = get_posts(
 	array(
 		'post_type'   => array( 'jet-form-builder' ),

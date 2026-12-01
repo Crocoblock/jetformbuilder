@@ -15,6 +15,11 @@ function CustomTemplateControls( props ) {
 
 	const { field_options_from = '' } = attributes;
 
+	const sqlTemplateIds = window.JetFormOptionFieldData?.generator_schemas?.get_from_query?.sql_template_ids;
+	const showSqlToggle = attributes.custom_item_template && field_options_from === 'generate' &&
+		attributes.generator_function === 'get_from_query' &&
+		sqlTemplateIds?.includes( String( attributes.custom_item_template_id ) );
+
 	return (
 			Boolean( jetEngineVersion.length ) &&
 			[ 'terms', 'posts', 'generate' ].includes( field_options_from )
@@ -35,6 +40,12 @@ function CustomTemplateControls( props ) {
 				options={ listingTypes }
 				onChange={ custom_item_template_id => setAttributes(
 					{ custom_item_template_id } ) }
+			/> }
+			{ showSqlToggle && <ToggleControl
+				label={ __( 'Use SQL query result in template', 'jet-form-builder' ) }
+				help={ __( 'By default, the template uses the WordPress post identified by the option value. Enable this setting to access all fields returned for that option by the SQL query, including fields from joined tables.', 'jet-form-builder' ) }
+				checked={ attributes.use_sql_result_for_template }
+				onChange={ use_sql_result_for_template => setAttributes( { use_sql_result_for_template } ) }
 			/> }
 		</>;
 }

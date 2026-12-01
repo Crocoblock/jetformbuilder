@@ -5,6 +5,7 @@ namespace Jet_Form_Builder\Classes;
 
 use Jet_Form_Builder\Blocks\Module;
 use Jet_Form_Builder\Plugin;
+use JFB_Compatibility\Jet_Engine\Generators\Get_From_Je_Query;
 
 if ( ! defined( 'WPINC' ) ) {
 	die;
@@ -19,11 +20,12 @@ class Builder_Helper {
 	/**
 	 * @param $object_id
 	 * @param $args
-	 * @param false $checked
+	 * @param bool        $checked
+	 * @param object|null $sql_row Original result for this SQL option.
 	 *
 	 * @return string
 	 */
-	public function get_custom_template( $object_id, $args, $checked = false ) {
+	public function get_custom_template( $object_id, $args, $checked = false, $sql_row = null ) {
 		if ( ! Compatibility::has_jet_engine() ) {
 			return __( 'Please install JetEngine', 'jet-form-builder' ) . '<br>';
 		}
@@ -35,12 +37,19 @@ class Builder_Helper {
 			return __( 'Please select template', 'jet-form-builder' ) . '<br>';
 		}
 
-		global $wp_query;
-		$default_object = $wp_query->queried_object;
+		global $wp_query, $post;
 
 		$options_from = ! empty( $args['field_options_from'] ) ? $args['field_options_from'] : 'posts';
 
-		if ( 'terms' === $options_from ) {
+		$use_sql_row = 'sql' === ( $args['je_generator_query_type'] ?? '' )
+			&& Get_From_Je_Query::requests_template_row( $args );
+
+		if ( $use_sql_row ) {
+			if ( ! is_object( $sql_row ) ) {
+				return '';
+			}
+			$object = $sql_row;
+		} elseif ( 'terms' === $options_from ) {
 			$object = get_term( $object_id );
 		} else {
 			$object = get_post( $object_id );
@@ -65,37 +74,61 @@ class Builder_Helper {
 			$classes[] = 'jet-form-builder__field-template--checked';
 		}
 
-		if ( in_array( $object, array( \WP_User::class, \WP_Post::class, \WP_Term::class ), true ) ) {
-			$wp_query->queried_object = $object;
-		}
-		jet_engine()->listings->data->set_current_object( $object );
-
-		jet_engine()->frontend->set_listing( $listing_id );
-
-		ob_start();
-		$content = jet_engine()->frontend->get_listing_item( $object );
-
-		$content .= ob_get_clean();
-
-		wp_enqueue_script( Module::LISTING_OPTIONS_HANDLE );
-
-		$result = apply_filters(
-			'jet-form-builder/custom-template-content',
-			sprintf(
-				'<div class="%3$s" data-value="%1$d">%2$s</div>',
-				esc_attr( $object_id ),
-				$content,
-				join( ' ', $classes )
-			),
-			$object_id,
-			$listing_id
-		);
-
-		if ( in_array( $object, array( \WP_User::class, \WP_Post::class, \WP_Term::class ), true ) ) {
-			$wp_query->queried_object = $default_object;
+		$data     = jet_engine()->listings->data;
+		$frontend = jet_engine()->frontend;
+		if ( $use_sql_row ) {
+			$previous_post    = $post;
+			$previous_object  = $data->get_current_object();
+			$previous_id      = $frontend->get_listing_id();
+			$previous_listing = $data->get_listing();
 		}
 
-		jet_engine()->listings->data->set_current_object( $wp_query->queried_object );
+		$buffer_level = ob_get_level();
+		try {
+			$data->set_current_object( $object );
+
+			$frontend->set_listing( $listing_id );
+
+			ob_start();
+			$content = $frontend->get_listing_item( $object );
+
+			$content .= ob_get_clean();
+
+			wp_enqueue_script( Module::LISTING_OPTIONS_HANDLE );
+
+			$result = apply_filters(
+				'jet-form-builder/custom-template-content',
+				sprintf(
+					'<div class="%3$s" data-value="%1$s">%2$s</div>',
+					esc_attr( $use_sql_row ? $object_id : (int) $object_id ),
+					$content,
+					esc_attr( join( ' ', $classes ) )
+				),
+				$object_id,
+				$listing_id
+			);
+		} finally {
+			while ( ob_get_level() > $buffer_level ) {
+				ob_end_clean();
+			}
+			if ( $use_sql_row ) {
+				if ( $post !== $previous_post ) {
+					$post = $previous_post;
+					if ( $post instanceof \WP_Post ) {
+						setup_postdata( $post );
+					}
+				}
+				$frontend->set_listing( $previous_id );
+				$data->set_listing( $previous_listing );
+				if ( is_object( $previous_object ) ) {
+					$data->set_current_object( $previous_object );
+				} else {
+					$data->reset_current_object();
+				}
+			} else {
+				$data->set_current_object( $wp_query->queried_object );
+			}
+		}
 
 		return $result;
 	}

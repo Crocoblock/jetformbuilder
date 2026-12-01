@@ -145,8 +145,13 @@ class Generator_Update_Endpoint extends Rest_Api_Endpoint_Base {
 				$builder_helper = new Builder_Helper();
 				foreach ( $options as &$option ) {
 					$object_id = $option['object_id'] ?? $option['value'] ?? null;
-					if ( $object_id ) {
-						$raw_html = $builder_helper->get_custom_template( $object_id, $block_attrs );
+					$row = $option['_jfb_sql_row'] ?? null;
+					if ( null !== $row ) {
+						$block_attrs['je_generator_query_type'] = 'sql';
+						unset( $option['_jfb_sql_row'] );
+					}
+					if ( $object_id || $row ) {
+						$raw_html = $builder_helper->get_custom_template( $object_id, $block_attrs, false, $row );
 						$option['html'] = wp_kses( $raw_html, $this->get_allowed_template_html() );
 					}
 				}
@@ -199,7 +204,12 @@ class Generator_Update_Endpoint extends Rest_Api_Endpoint_Base {
 			return null;
 		}
 
-		return $block['attrs'];
+		$attrs = $block['attrs'];
+		if ( ! in_array( $block['blockName'] ?? '', array( 'jet-forms/checkbox-field', 'jet-forms/radio-field' ), true ) ) {
+			unset( $attrs['use_sql_result_for_template'] );
+		}
+
+		return $attrs;
 	}
 
 	/**

@@ -445,11 +445,13 @@ class Jet_Engine implements
 		if ( ! empty( $render->args['custom_item_template'] ) ) {
 			$template = ( new Builder_Helper() )->get_custom_template(
 				$option['object_id'] ?? $value,
-				$render->args
+				$render->args,
+				false,
+				$option['_jfb_sql_row'] ?? null
 			);
 		}
 
-		if ( $template ) {
+		if ( $template && ! isset( $option['_jfb_sql_row'] ) ) {
 			$this->has_custom_template = true;
 		}
 

@@ -33,6 +33,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"use_sql_result_for_template": {
+			"type": "boolean",
+			"default": false
+		},
 		"custom_item_template_id": {
 			"type": "string",
 			"default": ""

@@ -33,6 +33,57 @@ class Get_From_Je_Query extends Base_V2 {
 	 */
 	private $object_handlers;
 
+	private $use_template_row = false;
+
+	public function get_schema_for_js(): array {
+		$schema = parent::get_schema_for_js();
+		$schema['sql_template_ids'] = array();
+
+		if ( class_exists( Query_Manager::class ) ) {
+			foreach ( jet_engine()->listings->get_listings() as $listing ) {
+				if ( self::is_sql_template( $listing->ID ) ) {
+					$schema['sql_template_ids'][] = (string) $listing->ID;
+				}
+			}
+		}
+
+		return $schema;
+	}
+
+	private static function is_sql_template( $template_id ): bool {
+		$settings = get_post_meta( $template_id, '_elementor_page_settings', true );
+		if ( 'query' !== ( $settings['listing_source'] ?? '' ) ) {
+			return false;
+		}
+
+		$query_id = get_post_meta( $template_id, '_query_id', true );
+		$query    = Query_Manager::instance()->get_query_by_id( $query_id );
+
+		return $query && 'sql' === $query->query_type;
+	}
+
+	public static function requests_template_row( array $attrs ): bool {
+		return ! empty( $attrs['use_sql_result_for_template'] )
+			&& ! empty( $attrs['custom_item_template'] )
+			&& ! empty( $attrs['custom_item_template_id'] )
+			&& 'generate' === ( $attrs['field_options_from'] ?? '' )
+			&& 'get_from_query' === ( $attrs['generator_function'] ?? '' )
+			&& self::is_sql_template( $attrs['custom_item_template_id'] );
+	}
+
+	public function get_values( $args ) {
+		$previous = $this->use_template_row;
+		$this->use_template_row = self::requests_template_row( $args ) && (
+			! $this->block || in_array( $this->block->get_name(), array( 'checkbox-field', 'radio-field' ), true )
+		);
+
+		try {
+			return parent::get_values( $args );
+		} finally {
+			$this->use_template_row = $previous;
+		}
+	}
+
 	/**
 	 * Constructor.
 	 */
@@ -334,10 +385,23 @@ class Get_From_Je_Query extends Base_V2 {
 		$handler = $this->get_handler( $objects[0] ?? array() );
 		$handler->set_fields( $fields );
 
+		$use_template_row = 'sql' === $query->query_type && (
+			isset( $args['_jfb_block_attrs'] )
+				? self::requests_template_row( $args['_jfb_block_attrs'] )
+				: $this->use_template_row
+		);
+
 		foreach ( $objects as $object ) {
+			if ( $use_template_row && ! is_object( $object ) ) {
+				continue;
+			}
+
 			$item = $handler->to_array( $object );
 
 			if ( ! empty( $item ) ) {
+				if ( $use_template_row ) {
+					$item['_jfb_sql_row'] = $object;
+				}
 				$result[] = $item;
 			}
 		}

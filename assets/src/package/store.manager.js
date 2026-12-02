@@ -35,10 +35,17 @@ addAction(
 	function ( states ) {
 		dispatch( 'jet-forms/events' ).clearDynamicEvents();
 
-		const events = states.map( ( { value } ) => {
-			value = 'ON.' + value;
+		// Keep built-in help when a saved custom state has the same value.
+		const helpByState = new Map(
+			states.filter( ( { help } ) => help ).
+				map( ( { value, help } ) => [ value, help ] ),
+		);
 
-			return { value, label: value, isDynamic: true };
+		const events = states.map( ( { value } ) => {
+			const help = helpByState.get( value ) ?? '';
+			value      = 'ON.' + value;
+
+			return { value, label: value, help, isDynamic: true };
 		} );
 
 		dispatch( 'jet-forms/events' ).register( events );

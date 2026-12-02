@@ -18,6 +18,13 @@ class Default_State extends Base_Render_State {
 		return __( 'Normal form output process', 'jet-form-builder' );
 	}
 
+	public function get_help(): string {
+		return __(
+			'Runs when the form is submitted in its default state.',
+			'jet-form-builder'
+		);
+	}
+
 	public function is_supported_on_current(): bool {
 		return false;
 	}

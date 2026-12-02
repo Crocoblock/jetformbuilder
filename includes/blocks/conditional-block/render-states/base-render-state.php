@@ -22,6 +22,10 @@ abstract class Base_Render_State implements
 
 	abstract public function is_supported(): bool;
 
+	public function get_help(): string {
+		return '';
+	}
+
 	public function is_supported_on_current(): bool {
 		return $this->is_supported();
 	}
@@ -58,6 +62,7 @@ abstract class Base_Render_State implements
 		return array(
 			'value'           => $this->get_id(),
 			'label'           => $this->get_title(),
+			'help'            => $this->get_help(),
 			'can_be_switched' => $this->can_be_switched(),
 		);
 	}

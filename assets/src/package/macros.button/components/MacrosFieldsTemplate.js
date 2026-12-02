@@ -14,6 +14,7 @@ const {
 function MacrosFieldsTemplate( {
 	children,
 	fields,
+	fieldsTitle = __( 'Fields:', 'jet-form-builder' ),
 	macroScope = '',
 	onMacroClick = () => {},
 	...props
@@ -62,7 +63,7 @@ function MacrosFieldsTemplate( {
 
 	return <MacrosButtonTemplate { ...props }>
 		{ Boolean( fullFields.length ) && <GroupItemsPopover
-			title={ __( 'Fields:', 'jet-form-builder' ) }
+			title={ fieldsTitle }
 			items={ fullFields }
 			initialOpen={ true }
 		>

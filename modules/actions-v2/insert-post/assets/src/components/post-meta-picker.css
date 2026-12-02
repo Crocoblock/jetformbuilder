@@ -1,0 +1,13 @@
+.jet-fb-insert-post-meta-picker .components-popover__content {
+	box-sizing: border-box;
+	width: max-content;
+	max-width: min(320px, calc(100vw - 32px));
+	overflow-wrap: anywhere;
+}
+
+.jet-fb-insert-post-meta-picker li .components-button {
+	max-width: 100%;
+	height: auto;
+	text-align: start;
+	white-space: normal !important;
+}

@@ -1,3 +1,4 @@
+import './post-meta-picker.css';
 import { useContext, useEffect, useState } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import { useInstanceId } from '@wordpress/compose';
@@ -17,10 +18,11 @@ import {
 const {
 	ActionFieldsMapContext,
 	CurrentPropertyMapContext,
+	MacrosButtonTemplate,
 	MacrosFields,
 } = JetFBComponents;
 
-function PostMetaControl( { options, reservedKeys, value, onChange } ) {
+function PostMetaControl( { metaKeys, reservedKeys, value, onChange } ) {
 	const [ wasEdited, setWasEdited ] = useState( false );
 	const fieldId = useInstanceId( PostMetaControl, 'jfb-post-meta-key' );
 	const isReserved = key => {
@@ -29,9 +31,7 @@ function PostMetaControl( { options, reservedKeys, value, onChange } ) {
 		return normalized.includes( 'jet_tax__' ) ||
 			reservedKeys.includes( normalized );
 	};
-	const choices = [ ...new Set(
-		options.map( option => option.value ).filter( key => key && ! isReserved( key ) )
-	) ];
+	const choices = metaKeys.filter( key => key && ! isReserved( key ) );
 	const isReservedEdit = wasEdited && isReserved( value );
 	const { setEditorFieldError } = useDispatch( 'jet-forms/actions' );
 	const { hasError, setShowError } = useActionValidatorProvider( {
@@ -54,18 +54,23 @@ function PostMetaControl( { options, reservedKeys, value, onChange } ) {
 	};
 
 	const showKeyError = hasError && isReservedEdit;
+	const pickerProps = {
+		label: __( 'Choose a post meta key', 'jet-form-builder' ),
+		popoverClassName: 'jet-fb-insert-post-meta-picker',
+	};
 
 	return <div
 		className={ showKeyError ? ControlWithErrorStyle : undefined }
 		style={ {
 			display: 'grid',
 			gridTemplateColumns: 'auto minmax(0, 1fr)',
-			columnGap: choices.length ? 8 : 0,
+			columnGap: 8,
 			alignItems: 'center',
 		} }
 	>
-		{ choices.length > 0 && <MacrosFields
-			label={ __( 'Choose a form field', 'jet-form-builder' ) }
+		{ choices.length > 0 ? <MacrosFields
+			{ ...pickerProps }
+			fieldsTitle={ __( 'JetEngine Fields', 'jet-form-builder' ) }
 			macroScope="insert-post.meta-key"
 			fields={ choices.map( key => ( { value: key, label: key } ) ) }
 			onClick={ ( macro, field ) => {
@@ -73,7 +78,11 @@ function PostMetaControl( { options, reservedKeys, value, onChange } ) {
 					updateKey( field.value );
 				}
 			} }
-		/> }
+		/> : <MacrosButtonTemplate { ...pickerProps }>
+			<p style={ { margin: 0, padding: '12px' } }>
+				{ __( 'No meta fields were created with JetEngine for this post type.', 'jet-form-builder' ) }
+			</p>
+		</MacrosButtonTemplate> }
 		<div style={ { gridColumn: 2, gridRow: 1 } }>
 			<StyledTextControl
 				aria-label={ __( 'Post meta key', 'jet-form-builder' ) }
@@ -92,7 +101,7 @@ function PostMetaControl( { options, reservedKeys, value, onChange } ) {
 	</div>;
 }
 
-function PostPropertySelect( { metaKeyOptions, reservedKeys } ) {
+function PostPropertySelect( { metaKeys, reservedKeys } ) {
 	const { FieldSelect, property } = useContext(CurrentPropertyMapContext);
 	const { source, setMapField, getMapField } = useContext(CurrentActionEditContext);
 	const { name, index } = useContext(ActionFieldsMapContext);
@@ -111,7 +120,7 @@ function PostPropertySelect( { metaKeyOptions, reservedKeys } ) {
 					{FieldSelect}
 
 					<PostMetaControl
-						options={metaKeyOptions}
+						metaKeys={metaKeys}
 						reservedKeys={reservedKeys}
 						value={mapValue}
 						onChange={setMapValue}

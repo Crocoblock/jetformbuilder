@@ -12,6 +12,7 @@ const {
 function MacrosButtonTemplate({
 	children,
 	inlinePopover = false,
+	popoverClassName,
 	...props
 }) {
 	const [showPopover, setShowPopover] = useState(false);
@@ -38,6 +39,7 @@ function MacrosButtonTemplate({
 
 		{showPopover && !inlinePopover && (
 			<Popover
+				className={popoverClassName}
 				anchor={buttonRef.current}
 				position={'top-start'}
 				noArrow={false}

@@ -164,7 +164,7 @@ function InsertPostRender( props ) {
 						) }
 					>
 						<PostPropertySelect
-							metaKeyOptions={ formFields }
+							metaKeys={ source.postMetaKeys?.[ settings.post_type ] ?? [] }
 							reservedKeys={ source.reservedKeys?.[ getActionModifierId( settings ) ] ?? [] }
 						/>
 					</DynamicPropertySelect>

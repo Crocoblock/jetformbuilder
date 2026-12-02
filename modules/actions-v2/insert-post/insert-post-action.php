@@ -126,13 +126,48 @@ class Insert_Post_Action extends Base {
 			);
 		}
 
+		$post_types = Tools::get_post_types_for_js();
+
 		return array(
-			'postTypes'    => Tools::get_post_types_for_js(),
+			'postTypes'    => $post_types,
+			'postMetaKeys' => $this->get_post_meta_keys( array_column( $post_types, 'value' ) ),
 			'taxonomies'   => Tools::get_taxonomies_for_modify(),
 			'postStatuses' => $this->get_post_statuses_for_options(),
 			'properties'   => $properties,
 			'reservedKeys' => $reserved_keys,
 		);
+	}
+
+	private function get_post_meta_keys( array $post_types ): array {
+		$meta_boxes = function_exists( 'jet_engine' ) ? jet_engine()->meta_boxes ?? null : null;
+		if ( ! is_callable( array( $meta_boxes, 'get_registered_fields' ) ) ) {
+			return array();
+		}
+
+		$registered_fields = $meta_boxes->get_registered_fields();
+		$keys_by_type      = array();
+
+		foreach ( $post_types as $post_type ) {
+			$type = get_post_type_object( $post_type );
+			if ( ! $type || ! current_user_can( $type->cap->edit_posts ) ) {
+				continue;
+			}
+
+			$keys = array();
+			foreach ( $registered_fields[ $post_type ] ?? array() as $field ) {
+				if ( ! empty( $field['name'] )
+					&& 'field' === ( $field['object_type'] ?? 'field' )
+					&& 'html' !== ( $field['type'] ?? '' ) ) {
+					$keys[] = $field['name'];
+				}
+			}
+
+			$keys = array_unique( $keys, SORT_STRING );
+			sort( $keys, SORT_STRING );
+			$keys_by_type[ $post_type ] = $keys;
+		}
+
+		return $keys_by_type;
 	}
 
 	/**

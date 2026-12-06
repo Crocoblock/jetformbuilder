@@ -280,10 +280,8 @@ class Register_User_Action extends Base {
 
 					update_user_meta( $user_id, $meta_key, $meta_value );
 
-					// Sync must mirror the value actually persisted (post sanitize_meta(), post any
-					// update_user_metadata short-circuit filter), not the pre-write $meta_value built
-					// by the flattening loop above - otherwise a mutating sanitizer or a rejected
-					// write can desync the separate-field rows from what is genuinely stored.
+					// Mirror the value actually persisted (after sanitizers and short-circuit filters),
+					// not the one built by the flattening loop above.
 					$stored_meta_value = get_user_meta( $user_id, $meta_key, true );
 
 					User_Repeater_Separate_Fields::sync( (int) $user_id, $meta_key, $stored_meta_value, User_Meta_Property::get_restricted_keys() );

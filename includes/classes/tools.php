@@ -1427,6 +1427,44 @@ class Tools {
 	}
 
 	/**
+	 * Meta key as compared with the restricted ones: unslashed as core does before it writes a
+	 * meta key, without trailing spaces and accents (remove_accents()), in lower case. Both the
+	 * key and the keys it is compared with go through it.
+	 *
+	 * @param string $key Meta key.
+	 *
+	 * @return string
+	 */
+	public static function normalize_meta_key( string $key ): string {
+		return strtolower( remove_accents( rtrim( wp_unslash( $key ), ' ' ) ) );
+	}
+
+	/**
+	 * Whether a meta key is one of $keys: the same key, however its letters are cased, with
+	 * trailing spaces, or with accents that core removes from a key (remove_accents()), in
+	 * the key or in the restricted one.
+	 *
+	 * Spellings that only a database collation treats as equal (a sharp s, fullwidth letters,
+	 * invisible characters) are not recognised.
+	 *
+	 * @param string $key  Meta key to check.
+	 * @param array  $keys Keys to compare with; non-strings are ignored.
+	 *
+	 * @return bool
+	 */
+	public static function meta_key_matches_any( string $key, array $keys ): bool {
+		$normalized = self::normalize_meta_key( $key );
+
+		foreach ( $keys as $candidate ) {
+			if ( is_string( $candidate ) && self::normalize_meta_key( $candidate ) === $normalized ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Flatten a submitted repeater value for storage under a single meta key,
 	 * renaming each row's top-level item keys through $fields_map.
 	 *

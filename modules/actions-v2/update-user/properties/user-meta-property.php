@@ -41,14 +41,11 @@ class User_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 		return ! self::is_restricted_key( $key );
 	}
 
-	public static function is_restricted_key( string $key ): bool {
-		$key = strtolower( remove_accents( rtrim( wp_unslash( $key ), ' ' ) ) );
-		foreach ( self::get_restricted_keys() as $restricted_key ) {
-			if ( is_string( $restricted_key ) && strtolower( remove_accents( rtrim( wp_unslash( $restricted_key ), ' ' ) ) ) === $key ) {
-				return true;
-			}
-		}
-		return false;
+	/**
+	 * @param mixed $key Meta key; a value that is not a scalar is never a restricted key.
+	 */
+	public static function is_restricted_key( $key ): bool {
+		return is_scalar( $key ) && Tools::meta_key_matches_any( (string) $key, self::get_restricted_keys() );
 	}
 
 	public function do_before( string $key, $value, Abstract_Modifier $modifier ) {
@@ -67,10 +64,8 @@ class User_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 
 			update_user_meta( $user_id, $key, $value );
 
-			// Sync must mirror the value actually persisted (post sanitize_meta(), post any
-			// update_user_metadata short-circuit filter), not the pre-write $value - otherwise
-			// a mutating sanitizer or a rejected write can desync the separate-field rows from
-			// what is genuinely stored under the top-level key.
+			// Mirror the value actually persisted (after sanitizers and short-circuit filters),
+			// not the submitted one.
 			$stored_value = get_user_meta( $user_id, $key, true );
 
 			User_Repeater_Separate_Fields::sync( $user_id, $key, $stored_value, self::get_restricted_keys() );

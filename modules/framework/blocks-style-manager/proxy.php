@@ -12,6 +12,7 @@ class Proxy {
 	protected $legacy_controls_manager;
 
 	public static $is_migrated = null;
+	protected static $legacy_style_manager_exists = null;
 
 	/**
 	 * Set the Block instance
@@ -46,13 +47,19 @@ class Proxy {
 	 */
 	public function has_legacy_style_manager() {
 
+		if ( null === self::$is_migrated ) {
+			self::$is_migrated = get_option( 'jet_sm_migration_completed', false );
+		}
+
 		if ( self::$is_migrated ) {
 			return false;
 		}
 
-		self::$is_migrated = get_option( 'jet_sm_migration_completed', false );
+		if ( null === self::$legacy_style_manager_exists ) {
+			self::$legacy_style_manager_exists = class_exists( '\JET_SM\Gutenberg\Block_Manager' );
+		}
 
-		return class_exists( '\JET_SM\Gutenberg\Block_Manager' );
+		return self::$legacy_style_manager_exists;
 	}
 
 	/**

@@ -124,6 +124,39 @@ class Upload_Dir {
 		return file_put_contents( $index, $content );
 	}
 
+	public static function htaccess_path(): string {
+		$uploads = wp_upload_dir( null, false );
+
+		return trailingslashit( $uploads['basedir'] ) . static::upload_base() . '/.htaccess';
+	}
+
+	public static function current_htaccess_content(): string {
+		$path = static::htaccess_path();
+		if ( is_file( $path ) && is_readable( $path ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions
+			$content = file_get_contents( $path );
+			if ( false !== $content ) {
+				return $content;
+			}
+		}
+
+		return static::default_htaccess_content();
+	}
+
+	public static function write_htaccess( string $content ): bool {
+		$path = static::htaccess_path();
+		if ( is_link( $path ) || ! wp_mkdir_p( dirname( $path ) ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions
+		return strlen( $content ) === file_put_contents( $path, $content, LOCK_EX );
+	}
+
+	public static function default_htaccess_content(): string {
+		return self::htaccess_content();
+	}
+
 	protected static function htaccess_content(): string {
 		return '
 # Disable directory browsing 

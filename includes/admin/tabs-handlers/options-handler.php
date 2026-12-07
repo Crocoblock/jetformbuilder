@@ -7,6 +7,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 use Jet_Form_Builder\Classes\Tools;
+use Jet_Form_Builder\Classes\Resources\Upload_Dir;
 
 class Options_Handler extends Base_Handler {
 
@@ -29,6 +30,12 @@ class Options_Handler extends Base_Handler {
 	}
 
 	public function on_get_request() {
+		// This request has already passed the settings nonce and capability checks.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( array_key_exists( 'htaccess_content', $_POST ) ) {
+			$this->save_htaccess();
+			return;
+		}
 		$options = array();
 		$prev_options = $this->get_options();
 
@@ -73,10 +80,35 @@ class Options_Handler extends Base_Handler {
 		$this->send_response( $result );
 	}
 
+	protected function save_htaccess() {
+		// Preserve Apache directives, including <IfModule> and quoted values.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$content = wp_unslash( $_POST['htaccess_content'] ?? null );
+		if ( ! is_string( $content ) || false !== strpos( $content, "\0" ) ) {
+			$this->send_response( false );
+			return;
+		}
+
+		if ( ! Upload_Dir::write_htaccess( $content ) ) {
+			wp_send_json_error( array( 'message' => __( 'Could not write the uploads .htaccess file. Check the folder permissions.', 'jet-form-builder' ) ) );
+			return;
+		}
+
+		wp_send_json_success(
+			array(
+				'message'          => __( 'Uploads .htaccess saved and applied.', 'jet-form-builder' ),
+				'htaccess_content' => $content,
+			)
+		);
+	}
+
 	public function on_load() {
 		$this->set_jfb_request_args();
-		$options = $this->get_options();
-		$options['available_roles'] = array();
+		$options                     = $this->get_options();
+		$options['htaccess_exists']  = is_file( Upload_Dir::htaccess_path() );
+		$options['htaccess_default'] = Upload_Dir::default_htaccess_content();
+		$options['htaccess_content'] = Upload_Dir::current_htaccess_content();
+		$options['available_roles']  = array();
 
 		foreach ( Tools::get_registered_roles_safe() as $role => $data ) {
 			if ( 'administrator' === $role ) {

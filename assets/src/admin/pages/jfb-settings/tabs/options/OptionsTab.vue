@@ -127,6 +127,31 @@
     <div v-if="errors.gfb_request_args_value" class="jfb-field-error">
       {{ errors.gfb_request_args_value }}
     </div>
+		<cx-vui-component-wrapper
+			:label="__( 'Uploads .htaccess', 'jet-form-builder' )"
+			:description="__( 'You can save an empty file. To restore the default rules, click Reset to default, then save.', 'jet-form-builder' )"
+			:wrapper-css="[ 'equalwidth' ]"
+		>
+			<label for="jfb-uploads-htaccess" class="screen-reader-text">{{ __( 'Uploads .htaccess contents', 'jet-form-builder' ) }}</label>
+			<textarea
+				id="jfb-uploads-htaccess"
+				v-model="htaccessDraft"
+				class="jfb-htaccess-textarea"
+				rows="12"
+				spellcheck="false"
+				:aria-describedby="htaccessExists ? null : 'jfb-uploads-htaccess-status'"
+				:disabled="isLoading"
+			></textarea>
+			<p v-if="! htaccessExists" id="jfb-uploads-htaccess-status" class="jfb-htaccess-status">
+				{{ __( 'The uploads/jet-form-builder/.htaccess file hasn’t been created yet. The editor shows the default rules, which you can edit before creating the file.', 'jet-form-builder' ) }}
+			</p>
+			<cx-vui-button button-style="accent" :disabled="isLoading" @click="saveHtaccess">
+				<span slot="label">{{ htaccessExists ? __( 'Save and apply', 'jet-form-builder' ) : __( 'Create file', 'jet-form-builder' ) }}</span>
+			</cx-vui-button>
+			<cx-vui-button :disabled="isLoading" @click="htaccessDraft = incoming.htaccess_default">
+				<span slot="label">{{ __( 'Reset to default', 'jet-form-builder' ) }}</span>
+			</cx-vui-button>
+		</cx-vui-component-wrapper>
 	</div>
 </template>
 
@@ -152,6 +177,8 @@ export default {
 	data() {
 		return {
 			label, help,
+			htaccessExists: Boolean( this.incoming.htaccess_exists ),
+			htaccessDraft: this.incoming.htaccess_content ?? this.incoming.htaccess_default ?? '',
 			storage: JSON.parse( JSON.stringify( this.incoming ) ),
 			isLoading: false,
 			loading: {},
@@ -179,6 +206,19 @@ export default {
 		jfbEventBus.$on( 'request-state', this.onChangeState.bind( this ) );
 	},
 	methods: {
+		saveHtaccess() {
+			if ( this.isLoading ) {
+				return;
+			}
+
+			this.saveByAjax( {
+				getRequestOnSave: () => ( { data: { htaccess_content: this.htaccessDraft } } ),
+				onSaveDoneSuccess: response => {
+					this.htaccessDraft = response.data.htaccess_content;
+					this.htaccessExists = true;
+				},
+			}, this.$options.name );
+		},
 		getSavableData() {
 			const {
 				enable_dev_mode,
@@ -287,6 +327,20 @@ export default {
 
 
 <style scoped>
+.jfb-htaccess-textarea {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	margin-bottom: 12px;
+	padding: 10px;
+	font-family: monospace;
+	resize: vertical;
+}
+
+.jfb-htaccess-status {
+	margin: 0 0 16px;
+}
+
 .jfb-has-error .cx-vui-input,
 .jfb-has-error input {
   border-color: #dc2626 !important;

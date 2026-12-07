@@ -74,6 +74,7 @@ class Block_Render extends Base {
 		) {
 			wp_enqueue_script( \Jet_Form_Builder\Blocks\Dynamic_Value::HANDLE );
 			$this->add_attribute( 'data-default-val', $dynamic_default );
+			$this->mark_default_literal();
 		}
 
 		$auto_update_attrs = Html_Attributes_Injector::render_data_attributes( $this->args );
@@ -135,7 +136,7 @@ class Block_Render extends Base {
 			<input %1$s %2$s><span>%3$s</span></label>',
 			Builder_Helper::attrs( $attrs ),
 			$this->get_attributes_string_save(),
-			wp_kses_post( $label )
+			$this->neutralize_generated_option_label( wp_kses_post( $label ) )
 		);
 
 		$html .= apply_filters(

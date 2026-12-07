@@ -8,6 +8,67 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.8.3
+* SECURITY: Read field settings only from markup inside the field's own form
+
+## 3.6.8.2
+* SECURITY: Prevent server-side form values from reading posts the visitor cannot access
+* SECURITY: Run confirmed and paid submissions as the original submitter, not as the user who opens the link
+
+## 3.6.8.1
+* SECURITY: Prevent stored XSS through post meta values used in Calculated field formulas
+* SECURITY: Prevent stored XSS through dynamic preset values in Dynamic Value, conditions and validation rules
+* SECURITY: Prevent XSS through HTML macro attributes in option labels and preset labels
+* SECURITY: Prevent XSS through unclosed tags and service attributes in labels built from site data
+* SECURITY: Prevent reflected DOM XSS through date results of Calculated field
+* SECURITY: Prevent shortcode execution through preset values in fields, labels, emails and redirects
+* SECURITY: Prevent shortcode execution through square brackets in field attributes and page URL
+* SECURITY: Treat shortcode output in Default Value, Min and Max as data instead of a formula
+* SECURITY: Prevent term creation from tampered choice field values in Insert/Update Post
+* SECURITY: Allow only offered and registered post statuses from form fields in Insert/Update Post
+* SECURITY: Require permission to edit the target user in Update User action
+* SECURITY: Block unsafe URL schemes in JFB_FIELD links and Redirect To Page custom URL
+* SECURITY: Escape visitor HTML in HTML emails
+* SECURITY: Sanitize admin table cells, editor descriptions and AI-generated forms
+* SECURITY: Escape inline CSS, Map field preview, Progress Bar, Phone field and Choice labels
+* SECURITY: Hide internal error details in REST responses and error pages
+
+## 3.6.8
+* ADD: Ability to use ID and title of the term created by Insert/Update Term in macros of the following actions
+* FIX: Bricks AJAX popup not opening when form field uses custom template
+* FIX: Number field shows a stale min error and a min value with extra digits when min/max is set by a formula
+* FIX: Password visibility toggle does not work with Input Mask
+* FIX: Cursor gets stuck after entering a leading zero in a masked field
+* FIX: Select field padding is not applied correctly in Elementor with Blocksy and OceanWP themes
+* FIX: Locale-dependent PHP warning during database migrations
+* FIX: Restrict validation rules to supported field types
+* FIX: Actions do not work correctly in RTL languages
+* ADD: Ability to check whether a field is hidden by a Conditional Block
+* FIX: Calculated field displays a date one day earlier than the selected date in certain time zones
+* FIX: Phone field dial code displays incorrectly in RTL layouts
+* FIX: Checkbox labels containing links wrap incorrectly on tablet and mobile devices
+* FIX: Actions disappear after restoring a revision
+* FIX: Prevent Repeater data loss when updating posts
+* SECURITY: Prevent privilege escalation through manual verification of held submissions
+* SECURITY: Allow render states to trigger only their own actions
+* SECURITY: Prevent shortcode execution through submitted field macros
+* SECURITY: Prevent arbitrary file deletion through media fields
+
+## 3.6.7.1
+* FIX: Prevent stored XSS through preset values evaluated as macros
+
+## 3.6.7
+* ADD: Manual Verification Capability setting for Form Records
+* ADD: HTML email preview in the Send Email action
+* FIX: JFB_FIELD macro parsing in field placeholders
+* FIX: Dynamic default values in the Advanced Choices field
+* FIX: Handle empty product images in WooCommerce integration
+* ADD: Custom placeholder support for the Phone field
+* FIX: Payment gateways use the same Price Field value despite having separate settings
+* FIX: UI elements overlap after a WordPress update
+* FIX: Input Mask does not work with Advanced Validation
+* FIX: Default field values override user-entered values
+
 ## 3.6.6.1
 * FIX: unauthenticated update/trash of anonymous posts and Media field access check
 * FIX: Prevent reflected DOM XSS through HTML macros

@@ -266,8 +266,58 @@ abstract class Base {
 		return ( new Builder_Helper() )->get_custom_template( $object_id, $args, $checked );
 	}
 
+	/**
+	 * A default that came from a preset source is data, not a formula:
+	 * it may have been submitted by a visitor, so it must never be routed
+	 * to the frontend calculator even if it looks like a macro.
+	 *
+	 * @param mixed $value
+	 *
+	 * @return bool
+	 */
+	public function has_dynamic_default( $value ): bool {
+		return ! ( $this->block_type && $this->block_type->is_default_from_source() ) &&
+			jet_form_builder()->regexp->has_macro( $value );
+	}
+
+	/**
+	 * Marks a data-default-val that came from a preset source: the frontend
+	 * restores it literally (JSON list or plain text) and never passes it
+	 * to the formula calculator. Checking the serialized macro syntax on the
+	 * server is not a trust boundary (JSON escapes such as \u0025).
+	 */
+	public function mark_default_literal() {
+		if ( $this->block_type && $this->block_type->is_default_from_source() ) {
+			$this->add_attribute( 'data-default-literal', '1' );
+		}
+	}
+
+	/**
+	 * Option labels generated from site data (posts, terms, meta, generators,
+	 * JetEngine queries...) can be written by visitors, e.g. through an
+	 * Insert Post action. Core do_shortcode() runs over the rendered page, so
+	 * their brackets are encoded; the browser shows them unchanged. Markup the
+	 * frontend script would read as its own instructions (data-* attributes,
+	 * plugin classes, JFB_FIELD macros, unclosed tags) is cleaned with
+	 * Tools::sanitize_data_html(). Labels the form author typed in ("Manual
+	 * Input") are left as they are.
+	 *
+	 * @param string $label Already escaped label HTML.
+	 *
+	 * @return string
+	 */
+	protected function neutralize_generated_option_label( string $label ): string {
+		$from = $this->args['field_options_from'] ?? 'manual_input';
+
+		if ( 'manual_input' === $from ) {
+			return $label;
+		}
+
+		return Tools::neutralize_shortcodes( Tools::sanitize_data_html( $label ) );
+	}
+
 	protected function set_value() {
-		if ( ! jet_form_builder()->regexp->has_macro( $this->args['default'] ) ) {
+		if ( ! $this->has_dynamic_default( $this->args['default'] ) ) {
 			$this->add_attribute( 'value', $this->args['default'] );
 
 			return;

@@ -88,8 +88,7 @@ trait Import_Form_Trait {
 		);
 
 		if ( is_wp_error( $post_id ) ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			wp_die( $post_id->get_error_message(), 'Error' );
+			wp_die( esc_html( $post_id->get_error_message() ), 'Error' );
 		}
 
 		return $post_id;
@@ -147,9 +146,17 @@ trait Import_Form_Trait {
 		$render         = Render_State::instance();
 		$current_states = $render->get_states();
 		$existing       = wp_list_pluck( $current_states, 'value' );
+		$reserved       = array_merge(
+			jet_fb_events()->rep_get_keys(),
+			$render->rep_get_keys()
+		);
 
 		foreach ( $slugs as $slug ) {
 			if ( in_array( $slug, $existing, true ) ) {
+				continue;
+			}
+
+			if ( in_array( $slug, $reserved, true ) ) {
 				continue;
 			}
 

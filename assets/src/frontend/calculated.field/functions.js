@@ -1,14 +1,27 @@
-function getCalculatedWrapper( node ) {
-	return node.closest( '.jet-form-builder__calculated-field' );
+import findFieldWrapper from '../main/inputs/findFieldWrapper';
+
+function getLegacyScope( node ) {
+	const form = node.closest( 'form' );
+
+	if ( !form?.matches( '.jet-form-builder' ) ) {
+		return null;
+	}
+
+	return findFieldWrapper( node, '.jet-form-builder-repeater__row', form ) ?? form;
 }
 
-/**
- * @param  node {HTMLElement}
- * @return {boolean}
- */
-function isCalculated( node ) {
-	return !!(
-		getCalculatedWrapper( node )?.dataset?.formula?.length ?? ''
+function getCalculatedWrapper( node, observable ) {
+	if ( !node.matches( 'input[type="hidden"].jet-form-builder__calculated-field-input' ) ) {
+		return null;
+	}
+
+	// Cached versions of the input registry pass only the node to isSupported.
+	const root = undefined === observable ? getLegacyScope( node ) : observable?.rootNode;
+
+	return findFieldWrapper(
+		node.parentElement,
+		'.jet-form-builder__calculated-field',
+		root,
 	);
 }
 
@@ -39,8 +52,32 @@ function isCalculated( node ) {
  * @param {string} format — format string
  * @returns {string|number}
  */
+/**
+ * The formula result is already evaluated, so only a number (or a numeric
+ * string) is a timestamp. Anything else is data - possibly typed by the
+ * visitor - and must never be executed; it is treated as "no date".
+ *
+ * @param  input {*}
+ * @return {number}
+ */
+function toMillis( input ) {
+	if ( 'number' === typeof input ) {
+		return input;
+	}
+
+	if ( 'string' !== typeof input ) {
+		return Number( input );
+	}
+
+	const trimmed = input.trim();
+
+	return /^[-+]?\d+(\.\d+)?(e[-+]?\d+)?$/i.test( trimmed )
+		? Number( trimmed )
+		: NaN;
+}
+
 function convertMillisToDateString( millisInput, format = 'YYYY-MM-DD' ) {
-	const millis = eval( millisInput );
+	const millis = toMillis( millisInput );
 
 	if ( !millis || isNaN( millis ) || null === millis || 0 === millis ) {
 		return 0;
@@ -111,4 +148,4 @@ function convertMillisToDateString( millisInput, format = 'YYYY-MM-DD' ) {
 	return formatted;
 }
 
-export { isCalculated, getCalculatedWrapper, convertMillisToDateString };
+export { getCalculatedWrapper, convertMillisToDateString };

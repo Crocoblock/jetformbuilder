@@ -19,6 +19,7 @@ package-lock.json
 /vendor/composer/installed.json
 /.artifacts
 
+.claude/
 .codex/
 tests/
 !tests/
@@ -51,6 +52,7 @@ tests/wpunit/*
 !tests/wpunit/Modules/
 !tests/wpunit/Modules/BlockParsers/
 !tests/wpunit/Modules/BlockParsers/MediaFieldCapabilityTest.php
+!tests/wpunit/MessagesMetaGlobalDefaultsTest.php
 test-results/
 AGENTS.md
 .env.e2e

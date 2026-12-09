@@ -1,8 +1,11 @@
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 
 const {
 	BaseControl,
+	Button,
 } = wp.components;
+
+const { __ } = wp.i18n;
 
 const { useMetaState } = JetFBHooks;
 
@@ -76,8 +79,16 @@ function insertAtCursor(input, value, insertValue) {
 	return value.slice(0, start) + insertValue + value.slice(end);
 }
 
-function MessageControl({ label, value, onChange }) {
+/**
+ * While the field is focused the typed text is kept in a local draft, so it is
+ * never replaced by the resolved value (a text that matches a built-in one is
+ * replaced by the Message Manager value when the form is rendered, not in the
+ * input). The field shows the resolved value again when it loses focus.
+ */
+function MessageControl({ label, value, onChange, help, onReset, willYield }) {
 	const inputRef = useRef(null);
+	const [draft, setDraft] = useState(null);
+	const shown = null === draft ? value : draft;
 	const MacrosFields = window?.JetFBComponents?.MacrosFields;
 
 	useEffect(() => {
@@ -85,14 +96,26 @@ function MessageControl({ label, value, onChange }) {
 	}, []);
 
 	return (
-		<BaseControl label={label}>
+		<BaseControl
+			label={label}
+			help={null !== draft && willYield?.(draft)
+				? __(
+					'This text matches a built-in one and will be replaced by the value from Message Manager.',
+					'jet-form-builder'
+				)
+				: help}
+		>
 			<div className={CONTROL_CLASS}>
 				<input
 					ref={inputRef}
 					type="text"
 					className={`components-text-control__input ${CONTROL_CLASS}__input`}
-					value={value}
-					onChange={event => onChange(event.target.value)}
+					value={shown}
+					onChange={event => {
+						setDraft(event.target.value);
+						onChange(event.target.value);
+					}}
+					onBlur={() => setDraft(null)}
 				/>
 
 				{MacrosFields ? (
@@ -101,9 +124,11 @@ function MessageControl({ label, value, onChange }) {
 						inlinePopover
 						className={`${CONTROL_CLASS}__macro`}
 						onClick={macroName => {
+							// offsets of the cursor refer to the text the input
+							// holds, which is what the user sees
 							const nextValue = insertAtCursor(
 								inputRef.current,
-								value,
+								inputRef.current?.value ?? shown,
 								macroName
 							);
 
@@ -116,25 +141,74 @@ function MessageControl({ label, value, onChange }) {
 					/>
 				) : null}
 			</div>
+
+			{onReset ? (
+				<Button
+					variant="link"
+					onClick={() => {
+						setDraft(null);
+						onReset();
+					}}
+				>
+					{__('Reset', 'jet-form-builder')}
+				</Button>
+			) : null}
 		</BaseControl>
 	);
 }
 
+/**
+ * Stored value that the visitor will not see: it is a copy of the built-in
+ * text and the site-wide default (Message Manager) replaces it.
+ */
+function yields(type, stored) {
+	const info = (JetFormEditorData.messagesInheritance || {})[type];
+
+	return !!info?.has_global && (info.legacy_copies || []).includes(stored);
+}
+
 function PluginMessages() {
 	const [messages, setMessages] = useMetaState('_jf_messages');
+	const stored = messages && 'object' === typeof messages ? messages : {};
 
 	return <>
 		{Object.entries(JetFormEditorData.messagesDefault).map(
-			([type, { label, value }], id) => (
-				<MessageControl
-					key={type + id}
-					label={label}
-					value={messages[type] ?? value}
-					onChange={newValue => setMessages(prev => (
-						{ ...prev, [type]: newValue }
-					))}
-				/>
-			),
+			([type, { label, value }], id) => {
+				const hasStored = 'string' === typeof stored[type];
+				const hasGlobal = !!JetFormEditorData.messagesInheritance?.[type]?.has_global;
+				// the form keeps its own text: it is not a copy that yields
+				const hasOwn = hasStored && !yields(type, stored[type]);
+				// a text equal to the current global default still belongs to
+				// the form and will not follow a later change of the default
+				const canReset = hasOwn && (stored[type] !== value || hasGlobal);
+				const inherited = hasGlobal && !hasOwn;
+
+				return (
+					<MessageControl
+						key={type + id}
+						label={label}
+						value={hasOwn ? stored[type] : value}
+						willYield={text => yields(type, text)}
+						help={inherited
+							? __('Inherited from Message Manager', 'jet-form-builder')
+							: undefined}
+						onReset={canReset
+							? () => setMessages(prev => {
+								const { [type]: _removed, ...rest } = prev;
+
+								return rest;
+							})
+							: undefined}
+						onChange={newValue => setMessages(prev => {
+							// store only explicit overrides: a value equal to
+							// the inherited one (global or built-in) is dropped
+							const { [type]: _removed, ...rest } = prev;
+
+							return newValue === value ? rest : { ...rest, [type]: newValue };
+						})}
+					/>
+				);
+			},
 		)}
 	</>;
 }

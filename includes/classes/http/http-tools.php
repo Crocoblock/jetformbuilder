@@ -110,11 +110,20 @@ class Http_Tools {
 
 		global $wp;
 
-		$refer = user_trailingslashit( home_url( $wp->request ) );
+		$refer = home_url( $wp->request );
+		
+		$query_offset = strpos( $refer, '?' );
 
 		if ( ! empty( $_SERVER['QUERY_STRING'] ) ) {
+			if ( false !== $query_offset ) {
+				$refer = substr( $refer, 0, $query_offset );
+			}
+
+			$refer = user_trailingslashit( $refer );
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 			$refer = trailingslashit( $refer ) . '?' . $_SERVER['QUERY_STRING'];
+		} elseif ( false === $query_offset ) {
+			$refer = user_trailingslashit( $refer );
 		}
 
 		return apply_filters( 'jet-form-builder/form-refer-url', $refer );

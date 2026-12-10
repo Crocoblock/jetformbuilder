@@ -170,6 +170,34 @@ VALUE;
 		$this->assertGreaterThan( 0, $this->dom( $html )->query( '//input[@data-jfb-sync]' )->length );
 	}
 
+	/**
+	 * Core rebuilds tags in wp_kses() differently between versions (attribute
+	 * order, " />" or "/>"). Tags are compared by their set of attributes.
+	 */
+	private static function normalize_html( string $html ): string {
+		return (string) preg_replace_callback(
+			'/<([a-z][a-z0-9-]*)((?:\s[^>]*?)?)\s*(\/?)>/i',
+			static function ( $tag ) {
+				preg_match_all( '/([^\s=\/]+)(?:="([^"]*)")?/', $tag[2], $found, PREG_SET_ORDER );
+
+				$attributes = array();
+
+				foreach ( $found as $attribute ) {
+					$attributes[] = $attribute[0];
+				}
+
+				sort( $attributes );
+
+				return '<' . $tag[1] . ( $attributes ? ' ' . implode( ' ', $attributes ) : '' ) . $tag[3] . '>';
+			},
+			$html
+		);
+	}
+
+	private function assertSameHtml( string $expected, string $actual, string $message = '' ): void {
+		$this->assertSame( self::normalize_html( $expected ), self::normalize_html( $actual ), $message );
+	}
+
 	public function legitimateMarkProvider(): array {
 		return array(
 			'asterisk'            => array( '*', '*' ),
@@ -197,8 +225,8 @@ VALUE;
 
 		// Two required fields, the optional one has no mark.
 		$this->assertCount( 2, $marks );
-		$this->assertSame( $expected, $marks[0] );
-		$this->assertSame( $expected, $marks[1] );
+		$this->assertSameHtml( $expected, $marks[0] );
+		$this->assertSameHtml( $expected, $marks[1] );
 	}
 
 	public function testPluginClassesStayButSettingsOnTheSameElementGo(): void {

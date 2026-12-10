@@ -68,6 +68,7 @@ tests/wpunit/*
 !tests/wpunit/DynamicValuePresetLiteralTest.php
 !tests/wpunit/FieldLimitPresetTest.php
 !tests/wpunit/DataHtmlSanitizeTest.php
+!tests/wpunit/RequiredMarkInjectionTest.php
 !tests/wpunit/AttributeShortcodeTest.php
 !tests/wpunit/UpdateUserTargetCapabilityTest.php
 !tests/wpunit/PostStatusFromFieldTest.php

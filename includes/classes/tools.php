@@ -108,7 +108,97 @@ class Tools {
 	public static function sanitize_wysiwyg( $input ): string {
 		$input = wp_specialchars_decode( stripslashes( $input ), ENT_COMPAT );
 
-		return wp_kses_post( $input );
+		return self::remove_plugin_block_delimiters( wp_kses_post( $input ) );
+	}
+
+	/**
+	 * Removes the HTML comments that WordPress would take for a block of
+	 * JetFormBuilder (<!-- wp:jet-forms/... -->) from text a visitor wrote.
+	 *
+	 * A submitted value (a WYSIWYG, Text or Textarea field) can be saved as
+	 * post content. A block delimiter in it would be rendered with the
+	 * attributes of the visitor when the post is displayed. Visitors do not
+	 * need such comments, other comments (<!--more-->, delimiters of other
+	 * blocks) stay.
+	 *
+	 * A delimiter whose name holds characters a block name cannot have
+	 * (backslashes, tags, entities) is removed as well: WordPress cleans the
+	 * text again when it saves the post, and that can turn the name into a
+	 * valid one. The removal is repeated until nothing is left to remove,
+	 * because cutting out one comment can join the parts around it into
+	 * another.
+	 *
+	 * @param string $html
+	 *
+	 * @return string
+	 */
+	public static function remove_plugin_block_delimiters( string $html ): string {
+		if ( false === strpos( $html, '<!--' ) ) {
+			return $html;
+		}
+
+		do {
+			$previous = $html;
+			$html     = (string) preg_replace_callback(
+				'/<!--(.*?)(?:-->|$)/s',
+				static function ( $comment ) {
+					if ( ! preg_match( '/^\s*(?:\/\s*)?wp:\s*([^\s{}]*)/i', $comment[1], $delimiter ) ) {
+						return $comment[0];
+					}
+
+					$name = $delimiter[1];
+
+					if (
+						! preg_match( '/^(?:[a-z][a-z0-9_-]*\/)?[a-z][a-z0-9_-]*$/i', $name ) ||
+						0 === stripos( $name, 'jet-forms/' )
+					) {
+						return '';
+					}
+
+					return $comment[0];
+				},
+				$html
+			);
+		} while ( $html !== $previous );
+
+		return $html;
+	}
+
+	/**
+	 * Required-field mark: text with simple inline formatting.
+	 *
+	 * The mark is printed inside the label of every required field, in the
+	 * form markup, and can come from a visitor (the attributes of a form
+	 * block or a shortcode in post content that a visitor wrote). The
+	 * script of the form reads data-* attributes of the markup as its own
+	 * settings, so the mark is cleaned like other site data printed inside
+	 * a form (sanitize_data_html()). Form controls are not a part of a mark.
+	 * Class names are kept, including the ones of the plugin: sites style the
+	 * mark with them, and the markup that is left holds no field, no data-*
+	 * setting and no id, so a class alone gives the script nothing to act on.
+	 *
+	 * @param mixed $mark
+	 *
+	 * @return string
+	 */
+	public static function sanitize_required_mark( $mark ): string {
+		if ( ! is_scalar( $mark ) ) {
+			return '';
+		}
+
+		$mark = (string) $mark;
+
+		if ( false === strpos( $mark, '<' ) ) {
+			return $mark;
+		}
+
+		$allowed = wp_kses_allowed_html( 'post' );
+
+		foreach ( array( 'form', 'input', 'select', 'option', 'optgroup', 'datalist', 'textarea', 'button' ) as $control ) {
+			unset( $allowed[ $control ] );
+		}
+
+		return self::sanitize_data_html( wp_kses( $mark, $allowed ), false );
 	}
 
 	/**
@@ -980,11 +1070,13 @@ class Tools {
 	 *
 	 * A value without markup is returned unchanged.
 	 *
-	 * @param string $html HTML from site data.
+	 * @param string $html                 HTML from site data.
+	 * @param bool   $strip_plugin_classes Whether class names of the plugin are removed. A caller whose
+	 *                                     markup cannot hold a field may keep them (styling classes).
 	 *
 	 * @return string
 	 */
-	public static function sanitize_data_html( string $html ): string {
+	public static function sanitize_data_html( string $html, bool $strip_plugin_classes = true ): string {
 		// Only "<" followed by something a parser can take for a tag or a
 		// comment ("<b", "< b", "</", "<!--", "<?"...): "5 < 6" stays as is.
 		if ( ! preg_match( '/<[\x00-\x20]*[\/!?]?[\x00-\x20]*[a-z!?\/]/i', $html ) ) {
@@ -996,7 +1088,7 @@ class Tools {
 
 		return (string) preg_replace_callback(
 			'/<([a-z][a-z0-9-]*)(\s[^>]*?)?(\/?)>/i',
-			static function ( $tag ) {
+			static function ( $tag ) use ( $strip_plugin_classes ) {
 				$attributes = $tag[2] ?? '';
 
 				if ( '' === trim( $attributes ) ) {
@@ -1008,7 +1100,7 @@ class Tools {
 				$changed = false;
 
 				foreach ( $parsed as $name => $attribute ) {
-					$value = self::clean_data_html_attribute( strtolower( (string) $name ), $attribute );
+					$value = self::clean_data_html_attribute( strtolower( (string) $name ), $attribute, $strip_plugin_classes );
 
 					if ( null === $value ) {
 						$changed = true;
@@ -1110,12 +1202,13 @@ class Tools {
 	/**
 	 * One attribute of sanitize_data_html().
 	 *
-	 * @param string $name      Lowercase attribute name.
-	 * @param array  $attribute Item of wp_kses_hair().
+	 * @param string $name                 Lowercase attribute name.
+	 * @param array  $attribute            Item of wp_kses_hair().
+	 * @param bool   $strip_plugin_classes Whether class names of the plugin are removed.
 	 *
 	 * @return string|null New value, or null to remove the attribute.
 	 */
-	private static function clean_data_html_attribute( string $name, array $attribute ) {
+	private static function clean_data_html_attribute( string $name, array $attribute, bool $strip_plugin_classes = true ) {
 		if (
 			in_array( $name, array( 'id', 'name', 'form' ), true ) ||
 			self::is_service_data_attribute( $name )
@@ -1128,6 +1221,10 @@ class Tools {
 
 		if ( false !== stripos( $decoded, 'JFB_FIELD::' ) ) {
 			return null;
+		}
+
+		if ( 'class' === $name && ! $strip_plugin_classes ) {
+			return $value;
 		}
 
 		if ( 'class' === $name ) {
@@ -1300,7 +1397,7 @@ class Tools {
 		if ( $sanitize_callback && is_callable( $sanitize_callback ) ) {
 			$filtered = call_user_func( $sanitize_callback, $filtered );
 		} elseif ( $replace_enqueue && false !== strpos( $filtered, '<' ) ) {
-			$filtered = wp_kses_post( $filtered );
+			$filtered = self::remove_plugin_block_delimiters( wp_kses_post( $filtered ) );
 		}
 
 		return trim( $filtered );

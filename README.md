@@ -8,6 +8,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.8.4
+* SECURITY: Clean the required-field mark and keep visitor-written plugin blocks out of saved content
+
 ## 3.6.8.3
 * SECURITY: Read field settings only from markup inside the field's own form
 

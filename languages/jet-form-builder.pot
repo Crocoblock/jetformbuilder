@@ -3687,3 +3687,7 @@ msgstr ""
 msgctxt "block title"
 msgid "Wysiwyg Field"
 msgstr ""
+
+#: compatibility/jet-engine/blocks/map-field/block-template.php:33
+msgid "Reset location"
+msgstr ""

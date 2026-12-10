@@ -29,7 +29,11 @@ if ( empty( $this->args['_static_value'] ) ) {
 	$this->add_attribute( 'data-jfb-sync' );
 }
 
-if ( ! $this->has_dynamic_default( $this->args['field_value'] ) ) {
+/**
+ * Static values (refer URL, form ID...) are set by the plugin, never a
+ * Dynamic Value formula, and the refer URL holds the visitor's query string.
+ */
+if ( ! empty( $this->args['_static_value'] ) || ! $this->has_dynamic_default( $this->args['field_value'] ) ) {
 	$this->add_attribute( 'value', $this->args['field_value'] );
 } else {
 	wp_enqueue_script( Dynamic_Value::HANDLE );

@@ -3691,3 +3691,8 @@ msgstr ""
 #: compatibility/jet-engine/blocks/map-field/block-template.php:33
 msgid "Reset location"
 msgstr ""
+
+#: compatibility/jet-engine/blocks/map-field/block-asset.php:128
+#: compatibility/jet-engine/blocks/map-field/block-template.php:44
+msgid "Search..."
+msgstr ""

@@ -38,10 +38,17 @@ $this->add_attribute( 'data-jfb-sync' );
 			</div>
 		<?php endif; ?>
 		<?php if ( ! empty( $args['autocomplete'] ) ) : ?>
-			<?php wp_enqueue_script( 'jet-fb-compat-jet-engine-map-field-autocomplete' ); ?>
-			<?php wp_enqueue_style( 'jet-fb-compat-jet-engine-map-field-autocomplete' ); ?>
+			<?php
+			$search_placeholder = $args['search_placeholder'] ?? '';
+			if ( '' === $search_placeholder ) {
+				$search_placeholder = __( 'Search...', 'jet-form-builder' );
+			}
+
+			wp_enqueue_script( 'jet-fb-compat-jet-engine-map-field-autocomplete' );
+			wp_enqueue_style( 'jet-fb-compat-jet-engine-map-field-autocomplete' );
+			?>
 			<div class="jet-fb-map-field__search">
-				<input type="text" placeholder="<?php esc_html_e( 'Search...', 'jet-form-builder' ); ?>">
+				<input type="text" placeholder="<?php echo esc_attr( $search_placeholder ); ?>">
 				<div class="jet-fb-map-field__search-loader"></div>
 				<ul class="jet-fb-map-field__search-list"></ul>
 			</div>

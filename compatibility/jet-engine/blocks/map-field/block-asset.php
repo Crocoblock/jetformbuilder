@@ -125,6 +125,7 @@ class Block_Asset implements Block_Asset_Interface {
 				'formats'      => Tools::get_formats(),
 				'is_supported' => Tools::is_supported(),
 				'help'         => Tools::get_help_message(),
+				'placeholder'  => __( 'Search...', 'jet-form-builder' ),
 			)
 		);
 	}

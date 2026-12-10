@@ -21,6 +21,10 @@
 			"type": "boolean",
 			"default": false
 		},
+		"search_placeholder": {
+			"type": "string",
+			"default": ""
+		},
 		"validation": {
 			"type": "object",
 			"default": {}

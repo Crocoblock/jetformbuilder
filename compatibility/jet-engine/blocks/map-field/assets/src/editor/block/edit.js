@@ -175,6 +175,12 @@ them with a comma: 50.45, 30.53.`,
 						autocomplete: Boolean( val ),
 					} ) }
 				/>
+				{ attributes.autocomplete && <TextControl
+					label={ __( 'Search placeholder', 'jet-form-builder' ) }
+					value={ attributes.search_placeholder }
+					placeholder={ JetFBMapField.placeholder }
+					onChange={ searchPlaceholder => setAttributes( { search_placeholder: searchPlaceholder } ) }
+				/> }
 				<RangeControl
 					label={ __( 'Height', 'jet-form-builder' ) }
 					value={ attributes.height ?? defaults.height }

@@ -278,6 +278,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 **3.6.9**
 - SECURITY: Render static hidden field values only via the value attribute
 - ADD: Message Manager - global default messages for all forms
+- ADD: Minimum and maximum selection limits for Checkbox, Multiple Select, and Advanced Choices fields
+- ADD: Check Mark color control for Checkbox field
+- ADD: Description position control for Repeater Field 
 - FIX: Errors after updating the plugin
 - FIX: Form fields display incorrectly in Grid layouts
 - FIX: Format Label value is ignored in some cases
@@ -286,6 +289,8 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 - FIX: Issue deleting actions since version 3.6.8
 - FIX: Sync JetEngine repeater "Save as separate fields" after Update User, Register User and Insert/Update Term
 - FIX: LiteSpeed Cache ESI compatibility
+- FIX: Display file size and type errors below the Media Field in Advanced validation mode
+- FIX: preserve input focus in custom action settings
 
 **3.6.8.4**
 - SECURITY: Clean the required-field mark and keep visitor-written plugin blocks out of saved content

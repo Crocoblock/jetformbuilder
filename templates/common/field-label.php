@@ -10,6 +10,7 @@
  */
 
 use Jet_Form_Builder\Classes\Attributes_Trait;
+use Jet_Form_Builder\Classes\Tools;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -30,7 +31,7 @@ if ( 'legend' === $tag ) {
 	if ( $this->block_type->get_required_val() && ! empty( $mark ) ) {
 		printf(
 			' <span class="jet-form-builder__required">%s</span>',
-			wp_kses_post( $mark )
+			Tools::sanitize_required_mark( $mark )
 		);
 	}
 
@@ -49,7 +50,7 @@ if ( 'legend' === $tag ) {
 	if ( $this->block_type->get_required_val() && ! empty( $mark ) ) {
 		printf(
 			' <span class="jet-form-builder__required">%s</span>',
-			wp_kses_post( $mark )
+			Tools::sanitize_required_mark( $mark )
 		);
 	}
 

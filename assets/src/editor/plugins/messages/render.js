@@ -48,12 +48,12 @@ function insertStyles() {
 		}
 
 		.${CONTROL_CLASS} .jet-fb-macros-inline-popover {
-			position: absolute;
-			left: 0;
-			right: 0;
-			top: calc(100% + 4px);
 			width: 100%;
 			z-index: 99999;
+		}
+
+		.${CONTROL_CLASS} .jet-fb-macros-inline-popover .components-popover__content {
+			width: 100%;
 			background: #fff;
 			border: 1px solid #ddd;
 			box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
@@ -88,6 +88,7 @@ function insertAtCursor(input, value, insertValue) {
 function MessageControl({ label, value, onChange, help, onReset, willYield }) {
 	const inputRef = useRef(null);
 	const [draft, setDraft] = useState(null);
+	const [ controlElement, setControlElement ] = useState(null);
 	const shown = null === draft ? value : draft;
 	const MacrosFields = window?.JetFBComponents?.MacrosFields;
 
@@ -105,7 +106,7 @@ function MessageControl({ label, value, onChange, help, onReset, willYield }) {
 				)
 				: help}
 		>
-			<div className={CONTROL_CLASS}>
+			<div ref={setControlElement} className={CONTROL_CLASS}>
 				<input
 					ref={inputRef}
 					type="text"
@@ -121,7 +122,16 @@ function MessageControl({ label, value, onChange, help, onReset, willYield }) {
 				{MacrosFields ? (
 					<MacrosFields
 						withCurrent
-						inlinePopover
+						popoverProps={{
+							inline: true,
+							anchor: controlElement,
+							position: undefined,
+							placement: 'bottom-start',
+							offset: 4,
+							noArrow: true,
+							variant: undefined,
+							className: 'jet-fb-macros-inline-popover',
+						}}
 						className={`${CONTROL_CLASS}__macro`}
 						onClick={macroName => {
 							// offsets of the cursor refer to the text the input

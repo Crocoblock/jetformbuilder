@@ -8,6 +8,17 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.9
+* FIX: Errors after updating the plugin
+* FIX: Form fields display incorrectly in Grid layouts
+* FIX: Format Label value is ignored in some cases
+* FIX: Tools popup does not close
+* FIX: Form popup reopens and immediately closes after being dismissed manually
+* FIX: Issue deleting actions since version 3.6.8
+
+## 3.6.8.4
+* SECURITY: Clean the required-field mark and keep visitor-written plugin blocks out of saved content
+
 ## 3.6.8.3
 * SECURITY: Read field settings only from markup inside the field's own form
 

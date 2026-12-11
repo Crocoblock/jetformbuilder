@@ -71,6 +71,8 @@ tests/wpunit/*
 !tests/wpunit/RequiredMarkInjectionTest.php
 !tests/wpunit/AttributeShortcodeTest.php
 !tests/wpunit/UpdateUserTargetCapabilityTest.php
+!tests/wpunit/RestrictedUserMetaKeysTest.php
+!tests/wpunit/InsertTermCoreMetaTest.php
 !tests/wpunit/PostStatusFromFieldTest.php
 !tests/wpunit/DefaultShortcodeDataTest.php
 !tests/wpunit/AdminColumnsFuzzTest.php

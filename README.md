@@ -8,6 +8,28 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.9
+* SECURITY: Render static hidden field values only via the value attribute
+* ADD: Message Manager - global default messages for all forms
+* FIX: Errors after updating the plugin
+* FIX: Form fields display incorrectly in Grid layouts
+* FIX: Format Label value is ignored in some cases
+* FIX: Tools popup does not close
+* FIX: Form popup reopens and immediately closes after being dismissed manually
+* FIX: Issue deleting actions since version 3.6.8
+* FIX: Sync JetEngine repeater "Save as separate fields" after Update User, Register User and Insert/Update Term
+* FIX: LiteSpeed Cache ESI compatibility
+
+## 3.6.8.4
+* SECURITY: Clean the required-field mark and keep visitor-written plugin blocks out of saved content
+
+## 3.6.8.3
+* SECURITY: Read field settings only from markup inside the field's own form
+
+## 3.6.8.2
+* SECURITY: Prevent server-side form values from reading posts the visitor cannot access
+* SECURITY: Run confirmed and paid submissions as the original submitter, not as the user who opens the link
+
 ## 3.6.8.1
 * SECURITY: Prevent stored XSS through post meta values used in Calculated field formulas
 * SECURITY: Prevent stored XSS through dynamic preset values in Dynamic Value, conditions and validation rules

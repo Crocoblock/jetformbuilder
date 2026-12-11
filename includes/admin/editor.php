@@ -11,6 +11,7 @@ use Jet_Form_Builder\Classes\Tools;
 use Jet_Form_Builder\Exceptions\Repository_Exception;
 use Jet_Form_Builder\Plugin;
 use Jet_Form_Builder\Blocks\Conditional_Block\Condition_Manager as Block_Condition_Manager;
+use JFB_Modules\Post_Type\Meta\Messages_Meta;
 use JFB_Modules\Post_Type\Module;
 
 // If this file is called directly, abort.
@@ -488,6 +489,14 @@ class Editor {
 		/** @noinspection PhpUnhandledExceptionInspection */
 		$post_type = jet_form_builder()->module( 'post-type' );
 
+		$messages_meta = $post_type->get_meta()->get_meta( Messages_Meta::class );
+
+		if ( ! $messages_meta instanceof Messages_Meta ) {
+			$messages_meta = new Messages_Meta();
+		}
+
+		$edited_form_id = get_the_ID();
+
 		$utm = new Utm_Url( 'plugin' );
 		$utm->set_medium( 'editor' );
 		$utm->set_content( $utm->get_license_and_theme() );
@@ -502,7 +511,8 @@ class Editor {
 				'jet-form-builder/editor/config',
 				array(
 					'presetConfig'                 => $this->get_preset_config(),
-					'messagesDefault'              => $post_type->get_messages(),
+					'messagesDefault'              => $messages_meta->get_inherited_defaults(),
+					'messagesInheritance'          => $messages_meta->get_inheritance_config( $edited_form_id ? (int) $edited_form_id : false ),
 					'helpForRepeaters'             => $this->get_help_for_repeaters(),
 					'global_settings'              => Tab_Handler_Manager::instance()->all(),
 					'global_settings_url'          => Pages_Manager::instance()->get_stable_url( 'jfb-settings' ),

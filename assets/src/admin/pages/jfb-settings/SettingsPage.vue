@@ -58,6 +58,7 @@ import * as options from './tabs/options';
 import * as userJourney from './tabs/user-journey';
 import * as phoneField from './tabs/phone-field';
 import * as ssrCallbacks from './tabs/ssr-callbacks';
+import * as messageManager from './tabs/message-manager';
 import SettingsSideBar from './sidebar/SettingsSideBar';
 
 const { applyFilters, doAction } = wp.hooks;
@@ -86,6 +87,7 @@ const settingTabs = applyFilters( 'jet.fb.register.settings-page.tabs', [
 	mailchimp,
 	getResponse,
 	ssrCallbacks,
+	messageManager,
 ] );
 
 const changeHash = hash => {

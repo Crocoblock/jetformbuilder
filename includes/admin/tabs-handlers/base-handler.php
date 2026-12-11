@@ -82,7 +82,12 @@ abstract class Base_Handler implements Repository_Item_Instance_Trait {
 			return true;
 		}
 
-		$prev_options = json_decode( $prev_value, true ) ?: array();
+		$prev_options = is_string( $prev_value ) ? json_decode( $prev_value, true ) : array();
+
+		// a broken stored value (e.g. a JSON scalar) is replaced, not merged
+		if ( ! is_array( $prev_options ) ) {
+			$prev_options = array();
+		}
 
 		return update_option(
 			$this->option_name(),

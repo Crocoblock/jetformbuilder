@@ -225,6 +225,50 @@ class AttributeShortcodeTest extends \Codeception\TestCase\WPTestCase {
 	}
 
 	/**
+	 * A macro-like token in the query string must not move the referrer URL
+	 * to data-value, whose brackets are left for author shortcodes.
+	 */
+	public function testReferrerQueryStringWithMacroToken(): void {
+		$_SERVER['QUERY_STRING'] = '%25::%25&x=' . self::MARKER;
+
+		$xpath = $this->render( $this->block( 'text-field', array( 'name' => 'city' ) ) );
+		$refer = '//input[@name="_jet_engine_refer"]';
+
+		$this->assertSame( 0, self::$hits );
+		$this->assertFalse( $xpath->query( $refer )->item( 0 )->hasAttribute( 'data-value' ) );
+		$this->assertStringEndsWith( '?%25::%25&x=' . self::MARKER, $this->attr( $xpath, $refer, 'value' ) );
+	}
+
+	/**
+	 * A hidden field placed before the static ones must not change where
+	 * the referrer URL is printed (the block type is shared between them).
+	 */
+	public function testReferrerQueryStringWithMacroTokenAfterHiddenField(): void {
+		$_SERVER['QUERY_STRING'] = '%25::%25&x=' . self::MARKER;
+
+		$xpath = $this->render(
+			$this->block( 'hidden-field', array( 'name' => 'h', 'field_value' => 'manual_input', 'hidden_value' => 'plain' ) )
+		);
+		$refer = '//input[@name="_jet_engine_refer"]';
+
+		$this->assertSame( 0, self::$hits );
+		$this->assertFalse( $xpath->query( $refer )->item( 0 )->hasAttribute( 'data-value' ) );
+		$this->assertStringEndsWith( '?%25::%25&x=' . self::MARKER, $this->attr( $xpath, $refer, 'value' ) );
+	}
+
+	/**
+	 * Backward compatibility: a macro the author typed as the value of a
+	 * Hidden Field is still resolved in the browser (data-value).
+	 */
+	public function testAuthorMacroInHiddenFieldKeepsDataValue(): void {
+		$xpath = $this->render(
+			$this->block( 'hidden-field', array( 'name' => 'h', 'field_value' => 'manual_input', 'hidden_value' => '%city::value%' ) )
+		);
+
+		$this->assertSame( '%city::value%', $this->attr( $xpath, '//input[@name="h"]', 'data-value' ) );
+	}
+
+	/**
 	 * Backward compatibility: a shortcode the form author wrote in "Set
 	 * value" of Dynamic Value is still expanded by the page.
 	 */

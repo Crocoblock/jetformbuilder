@@ -68,8 +68,11 @@ tests/wpunit/*
 !tests/wpunit/DynamicValuePresetLiteralTest.php
 !tests/wpunit/FieldLimitPresetTest.php
 !tests/wpunit/DataHtmlSanitizeTest.php
+!tests/wpunit/RequiredMarkInjectionTest.php
 !tests/wpunit/AttributeShortcodeTest.php
 !tests/wpunit/UpdateUserTargetCapabilityTest.php
+!tests/wpunit/RestrictedUserMetaKeysTest.php
+!tests/wpunit/InsertTermCoreMetaTest.php
 !tests/wpunit/PostStatusFromFieldTest.php
 !tests/wpunit/DefaultShortcodeDataTest.php
 !tests/wpunit/AdminColumnsFuzzTest.php
@@ -79,10 +82,14 @@ tests/wpunit/*
 !tests/wpunit/FormArgumentsEscapingTest.php
 !tests/wpunit/EscapeOutputSuppressionsTest.php
 !tests/wpunit/VerifyManuallyReplayIdentityTest.php
+!tests/wpunit/VerificationReplayIdentityTest.php
 !tests/wpunit/VerifyManuallyWebhookBypassIsolationTest.php
 !tests/wpunit/SendEmailMacroShortcodeSecurityTest.php
 !tests/wpunit/MacroShortcodeNoticeTest.php
 !tests/wpunit/RenderStateRequestExecutionTest.php
+!tests/wpunit/SubmittedPostContextTest.php
+!tests/wpunit/SubmittedPostContextCompatTest.php
+!tests/wpunit/PostContextCacheNoticeTest.php
 !tests/wpunit/Actions/
 !tests/wpunit/Actions/InsertPost/
 !tests/wpunit/Actions/InsertPost/LockedMediaFieldModifierTest.php
@@ -90,6 +97,7 @@ tests/wpunit/*
 !tests/wpunit/Modules/
 !tests/wpunit/Modules/BlockParsers/
 !tests/wpunit/Modules/BlockParsers/MediaFieldCapabilityTest.php
+!tests/wpunit/MessagesMetaGlobalDefaultsTest.php
 test-results/
 AGENTS.md
 .env.e2e

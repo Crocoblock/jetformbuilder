@@ -173,6 +173,34 @@ class DataHtmlSanitizeTest extends \Codeception\TestCase\WPTestCase {
 	}
 
 	/**
+	 * Core rebuilds tags in wp_kses() differently between versions (attribute
+	 * order, " />" or "/>"). Tags are compared by their set of attributes.
+	 */
+	private static function normalize_html( string $html ): string {
+		return (string) preg_replace_callback(
+			'/<([a-z][a-z0-9-]*)((?:\s[^>]*?)?)\s*(\/?)>/i',
+			static function ( $tag ) {
+				preg_match_all( '/([^\s=\/]+)(?:="([^"]*)")?/', $tag[2], $found, PREG_SET_ORDER );
+
+				$attributes = array();
+
+				foreach ( $found as $attribute ) {
+					$attributes[] = $attribute[0];
+				}
+
+				sort( $attributes );
+
+				return '<' . $tag[1] . ( $attributes ? ' ' . implode( ' ', $attributes ) : '' ) . $tag[3] . '>';
+			},
+			$html
+		);
+	}
+
+	private function assertSameHtml( string $expected, string $actual, string $message = '' ): void {
+		$this->assertSame( self::normalize_html( $expected ), self::normalize_html( $actual ), $message );
+	}
+
+	/**
 	 * Backward compatibility: text, formatting, links and images from site
 	 * data are kept.
 	 */
@@ -183,7 +211,7 @@ class DataHtmlSanitizeTest extends \Codeception\TestCase\WPTestCase {
 
 		$html = '<b>Bold</b> <em>i</em> <a href="https://example.com/a?x=1&amp;y=2" title="Go" class="link">Link</a> <img src="https://example.com/i.png" alt="Pic">';
 		// Only the void tag is closed by force_balance_tags().
-		$this->assertSame( substr( $html, 0, -1 ) . '/>', Tools::sanitize_data_html( $html ) );
+		$this->assertSameHtml( substr( $html, 0, -1 ) . '/>', Tools::sanitize_data_html( $html ) );
 
 		$this->assertSame(
 			'<a href="https://example.com/?ids%5B%5D=1">L</a>',
@@ -204,7 +232,7 @@ class DataHtmlSanitizeTest extends \Codeception\TestCase\WPTestCase {
 		$site = '<span data-tooltip="Hint" data-bs-toggle="tooltip" data-aos="fade-up" data-title="T">x</span>'
 			. '<img src="https://example.com/1.png" data-src="https://example.com/2.png" data-srcset="https://example.com/2.png 2x" alt="a" />';
 
-		$this->assertSame( $site, Tools::sanitize_data_html( $site ) );
+		$this->assertSameHtml( $site, Tools::sanitize_data_html( $site ) );
 
 		$service = array(
 			'data-jfb-macro', 'data-jfb-conditional', 'data-jfbx', 'data-jet-engine-x', 'data-formula',

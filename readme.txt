@@ -4,7 +4,7 @@ Tags: blocks, forms, form builder, contact form, gutenberg, gutenberg forms, mul
 Requires at least: 6.1
 Tested up to: 7.0
 Requires PHP: 7.0
-Stable tag: 3.6.8
+Stable tag: 3.6.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -274,6 +274,46 @@ Once you set the <a href="https://jetformbuilder.com/features/how-to-use-store-f
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/jetformbuilder)
 
 == Changelog ==
+
+**3.6.9**
+- SECURITY: Render static hidden field values only via the value attribute
+- ADD: Message Manager - global default messages for all forms
+- FIX: Errors after updating the plugin
+- FIX: Form fields display incorrectly in Grid layouts
+- FIX: Format Label value is ignored in some cases
+- FIX: Tools popup does not close
+- FIX: Form popup reopens and immediately closes after being dismissed manually
+- FIX: Issue deleting actions since version 3.6.8
+- FIX: Sync JetEngine repeater "Save as separate fields" after Update User, Register User and Insert/Update Term
+- FIX: LiteSpeed Cache ESI compatibility
+
+**3.6.8.4**
+- SECURITY: Clean the required-field mark and keep visitor-written plugin blocks out of saved content
+
+**3.6.8.3**
+- SECURITY: Read field settings only from markup inside the field's own form
+
+**3.6.8.2**
+- SECURITY: Prevent server-side form values from reading posts the visitor cannot access
+- SECURITY: Run confirmed and paid submissions as the original submitter, not as the user who opens the link
+
+**3.6.8.1**
+- SECURITY: Prevent stored XSS through post meta values used in Calculated field formulas
+- SECURITY: Prevent stored XSS through dynamic preset values in Dynamic Value, conditions and validation rules
+- SECURITY: Prevent XSS through HTML macro attributes in option labels and preset labels
+- SECURITY: Prevent XSS through unclosed tags and service attributes in labels built from site data
+- SECURITY: Prevent reflected DOM XSS through date results of Calculated field
+- SECURITY: Prevent shortcode execution through preset values in fields, labels, emails and redirects
+- SECURITY: Prevent shortcode execution through square brackets in field attributes and page URL
+- SECURITY: Treat shortcode output in Default Value, Min and Max as data instead of a formula
+- SECURITY: Prevent term creation from tampered choice field values in Insert/Update Post
+- SECURITY: Allow only offered and registered post statuses from form fields in Insert/Update Post
+- SECURITY: Require permission to edit the target user in Update User action
+- SECURITY: Block unsafe URL schemes in JFB_FIELD links and Redirect To Page custom URL
+- SECURITY: Escape visitor HTML in HTML emails
+- SECURITY: Sanitize admin table cells, editor descriptions and AI-generated forms
+- SECURITY: Escape inline CSS, Map field preview, Progress Bar, Phone field and Choice labels
+- SECURITY: Hide internal error details in REST responses and error pages
 
 **3.6.8**
 - ADD: Ability to use ID and title of the term created by Insert/Update Term in macros of the following actions

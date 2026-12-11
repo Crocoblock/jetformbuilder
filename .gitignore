@@ -95,6 +95,7 @@ tests/wpunit/*
 !tests/wpunit/Modules/
 !tests/wpunit/Modules/BlockParsers/
 !tests/wpunit/Modules/BlockParsers/MediaFieldCapabilityTest.php
+!tests/wpunit/MessagesMetaGlobalDefaultsTest.php
 test-results/
 AGENTS.md
 .env.e2e

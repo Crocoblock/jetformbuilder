@@ -7,6 +7,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
+use Jet_Form_Builder\Admin\Tabs_Handlers\Tab_Handler_Manager;
 use Jet_Form_Builder\Classes\Compatibility;
 use Jet_Form_Builder\Classes\Tools;
 use JFB_Components\Module\Base_Module_After_Install_It;
@@ -79,11 +80,15 @@ class Module implements
 		if ( is_admin() ) {
 			$this->post_actions->rep_install();
 		}
+
+		Tab_Handler_Manager::instance()->install( new Admin_Tabs\Message_Manager_Handler() );
 	}
 
 	public function on_uninstall() {
 		$this->get_meta()->rep_clear();
 		$this->get_post_actions()->rep_clear();
+
+		Tab_Handler_Manager::instance()->uninstall( 'message-manager-tab' );
 	}
 
 	public function init_hooks() {

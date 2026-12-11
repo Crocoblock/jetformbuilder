@@ -3,7 +3,7 @@
         'name' => 'crocoblock/jetformbuilder',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '598d819b8e24d7fff210cd8fbe1d30921eee3135',
+        'reference' => '1db920c1e4e3406c4df560fd0c3bfd310b1fb8e8',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'crocoblock/jetformbuilder' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '598d819b8e24d7fff210cd8fbe1d30921eee3135',
+            'reference' => '1db920c1e4e3406c4df560fd0c3bfd310b1fb8e8',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

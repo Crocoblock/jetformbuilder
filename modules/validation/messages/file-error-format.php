@@ -23,6 +23,11 @@ class File_Error_Format extends Base_Message {
 	}
 
 	public function get_initial(): string {
-		return __( '%file_name%: %error_message%', 'jet-form-builder' );
+		return sprintf(
+			/* translators: 1: Name of the invalid file. 2: Validation message. */
+			__( '%1$s: %2$s', 'jet-form-builder' ),
+			'%file_name%',
+			'%error_message%'
+		);
 	}
 }

@@ -77,6 +77,11 @@ class Block_Render extends Base {
 			$this->mark_default_literal();
 		}
 
+		$this->args['_jfb_data_attrs'] = array_merge(
+			$this->args['_jfb_data_attrs'] ?? array(),
+			\JFB_Modules\Option_Field\Selection_Limit::get_attributes( $this->args, $this->get_name() )
+		);
+
 		$auto_update_attrs = Html_Attributes_Injector::render_data_attributes( $this->args );
 		$auto_update_attrs = $auto_update_attrs ? ' ' . $auto_update_attrs : '';
 
@@ -136,7 +141,7 @@ class Block_Render extends Base {
 			<input %1$s %2$s><span>%3$s</span></label>',
 			Builder_Helper::attrs( $attrs ),
 			$this->get_attributes_string_save(),
-			wp_kses_post( $label )
+			$this->neutralize_generated_option_label( wp_kses_post( $label ) )
 		);
 
 		$html .= apply_filters(

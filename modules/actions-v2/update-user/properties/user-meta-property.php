@@ -7,6 +7,7 @@ use Jet_Form_Builder\Actions\Methods\Abstract_Modifier;
 use Jet_Form_Builder\Actions\Methods\Base_Object_Property;
 use Jet_Form_Builder\Actions\Methods\Object_Dynamic_Property;
 use Jet_Form_Builder\Classes\Tools;
+use JFB_Compatibility\Jet_Engine\User_Repeater_Separate_Fields;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -37,7 +38,14 @@ class User_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 	}
 
 	public function is_supported( string $key, $value ): bool {
-		return ! in_array( remove_accents( $key ), self::get_restricted_keys(), true );
+		return ! self::is_restricted_key( $key );
+	}
+
+	/**
+	 * @param mixed $key Meta key; a value that is not a scalar is never a restricted key.
+	 */
+	public static function is_restricted_key( $key ): bool {
+		return is_scalar( $key ) && Tools::meta_key_matches_any( (string) $key, self::get_restricted_keys() );
 	}
 
 	public function do_before( string $key, $value, Abstract_Modifier $modifier ) {
@@ -52,7 +60,15 @@ class User_Meta_Property extends Base_Object_Property implements Object_Dynamic_
 
 	public function do_after( Abstract_Modifier $modifier ) {
 		foreach ( $this->meta as $key => $value ) {
-			update_user_meta( $modifier->source_arr['ID'], $key, $value );
+			$user_id = (int) $modifier->source_arr['ID'];
+
+			update_user_meta( $user_id, $key, $value );
+
+			// Mirror the value actually persisted (after sanitizers and short-circuit filters),
+			// not the submitted one.
+			$stored_value = get_user_meta( $user_id, $key, true );
+
+			User_Repeater_Separate_Fields::sync( $user_id, $key, $stored_value, self::get_restricted_keys() );
 		}
 	}
 

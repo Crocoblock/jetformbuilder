@@ -168,7 +168,7 @@ class Form_Arguments implements Arrayable {
 	 * @param mixed $required_mark
 	 */
 	public function set_required_mark( $required_mark ) {
-		$this->required_mark = $required_mark;
+		$this->required_mark = Tools::sanitize_required_mark( $required_mark );
 	}
 
 	/**

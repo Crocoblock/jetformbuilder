@@ -16,6 +16,14 @@ class Manager {
 	// phpcs:ignore PSR2.Classes.PropertyDeclaration.Underscore
 	public $_types = array();
 
+	/**
+	 * ID of the form the current `$_types` were loaded for. The manager lives
+	 * for the whole request, and a page may render several forms.
+	 *
+	 * @var int
+	 */
+	private $types_form_id = 0;
+
 	const DYNAMIC_SUCCESS_PREF = 'dsuccess|';
 	const DYNAMIC_FAILED_PREF  = 'derror|';
 
@@ -23,14 +31,22 @@ class Manager {
 	 * @return Manager
 	 */
 	public function set_up() {
-		if ( ! jet_form_builder()->msg_router->get_form_id() || $this->get_messages() ) {
+		$form_id = jet_form_builder()->msg_router->get_form_id();
+
+		if ( ! $form_id ) {
 			return $this;
 		}
 
-		$this->_types = array_merge(
+		// messages already loaded for this very form
+		if ( $this->get_messages() && $this->types_form_id === $form_id ) {
+			return $this;
+		}
+
+		$this->_types        = array_merge(
 			$this->get_form_types_messages(),
 			$this->get_action_types_messages()
 		);
+		$this->types_form_id = $form_id;
 
 		return $this;
 	}

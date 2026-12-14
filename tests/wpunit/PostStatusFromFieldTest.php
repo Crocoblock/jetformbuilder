@@ -7,8 +7,10 @@ use JFB_Modules\Actions_V2\Insert_Post\Insert_Post_Action;
 /**
  * Insert/Update Post can take the post status from a form field. The
  * submitted value is visitor data: a select, radio or checkbox with options
- * the author typed in may only set one of those options, and any field may
- * only set a registered, non-internal status.
+ * the author typed in may only set one of those options, a hidden field may
+ * only set the value the server computes for it, any field may only set a
+ * registered, non-internal status, and a status that publishes the post
+ * needs the right to publish posts unless the form author offered it.
  */
 class PostStatusFromFieldTest extends \Codeception\TestCase\WPTestCase {
 
@@ -88,13 +90,96 @@ class PostStatusFromFieldTest extends \Codeception\TestCase\WPTestCase {
 		$this->assertSame( 'publish', $this->submit( $this->select( array( 'pending', 'publish' ) ), 'publish' ) );
 	}
 
+	private function hidden( string $value = '' ): string {
+		return $this->block(
+			'hidden-field',
+			'' === $value
+				? array( 'name' => 'status' )
+				: array(
+					'name'         => 'status',
+					'field_value'  => 'manual_input',
+					'hidden_value' => $value,
+				)
+		);
+	}
+
 	/**
-	 * Backward compatibility: a hidden or text field may send any registered
-	 * status, as before.
+	 * Backward compatibility: a rendered hidden field with the status the
+	 * form author set keeps working, for a guest as well.
 	 */
-	public function testHiddenFieldStatusIsUsed(): void {
-		$this->assertSame( 'publish', $this->submit( $this->block( 'hidden-field', array( 'name' => 'status' ) ), 'publish' ) );
-		$this->assertSame( 'trash', $this->submit( $this->block( 'hidden-field', array( 'name' => 'status' ) ), 'trash' ) );
+	public function testHiddenFieldWithAuthorValueIsUsed(): void {
+		$this->assertSame( 'publish', $this->submit( $this->hidden( 'publish' ), 'publish' ) );
+		$this->assertSame( 'pending', $this->submit( $this->hidden( 'pending' ), 'pending' ) );
+		$this->assertSame( 'draft', $this->submit( $this->hidden( 'draft' ), 'draft' ) );
+	}
+
+	/**
+	 * A guest changes the value of a hidden field in the browser.
+	 */
+	public function testHiddenFieldWithOtherValueIsIgnored(): void {
+		$this->assertSame( 'draft', $this->submit( $this->hidden( 'draft' ), 'publish' ) );
+		$this->assertSame( 'draft', $this->submit( $this->hidden( 'draft' ), 'future' ) );
+		$this->assertSame( 'draft', $this->submit( $this->hidden( 'draft' ), 'pending' ) );
+		$this->assertSame( 'draft', $this->submit( $this->hidden( 'draft' ), 'trash' ) );
+	}
+
+	/**
+	 * A hidden field without a value from the server, and a text field,
+	 * cannot publish for a guest. Other statuses keep working.
+	 */
+	public function testPublishFromOtherFieldNeedsCapability(): void {
+		$text = $this->block( 'text-field', array( 'name' => 'status' ) );
+
+		$this->assertSame( 'draft', $this->submit( $this->hidden(), 'publish' ) );
+		$this->assertSame( 'draft', $this->submit( $this->hidden(), 'future' ) );
+		$this->assertSame( 'draft', $this->submit( $text, 'publish' ) );
+		$this->assertSame( 'pending', $this->submit( $text, 'pending' ) );
+		$this->assertSame( 'trash', $this->submit( $this->hidden(), 'trash' ) );
+	}
+
+	/**
+	 * Backward compatibility: a user who may publish posts keeps the old
+	 * behaviour for fields that are not tied to the form author's value.
+	 */
+	public function testPublishFromOtherFieldIsUsedWithCapability(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		$this->assertSame( 'publish', $this->submit( $this->hidden(), 'publish' ) );
+		$this->assertSame( 'publish', $this->submit( $this->block( 'text-field', array( 'name' => 'status' ) ), 'publish' ) );
+		$this->assertSame( 'publish', $this->submit( $this->hidden( 'draft' ), 'publish' ) );
+	}
+
+	/**
+	 * A subscriber cannot publish posts either.
+	 */
+	public function testSubscriberCannotPublishFromHiddenField(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$this->assertSame( 'draft', $this->submit( $this->hidden( 'draft' ), 'publish' ) );
+		$this->assertSame( 'draft', $this->submit( $this->hidden(), 'publish' ) );
+	}
+
+	/**
+	 * A hidden field that reads the URL parameter is not a value of the
+	 * form author: the request that submits the form can carry it.
+	 */
+	public function testHiddenFieldFromQueryVarIsNotTrusted(): void {
+		$hidden = $this->block(
+			'hidden-field',
+			array(
+				'name'          => 'status',
+				'field_value'   => 'query_var',
+				'query_var_key' => 'jfb_status',
+			)
+		);
+
+		$_GET['jfb_status'] = 'publish';
+
+		try {
+			$this->assertSame( 'draft', $this->submit( $hidden, 'publish' ) );
+		} finally {
+			unset( $_GET['jfb_status'] );
+		}
 	}
 
 	/**

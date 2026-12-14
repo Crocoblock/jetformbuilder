@@ -73,6 +73,7 @@ tests/wpunit/*
 !tests/wpunit/UpdateUserTargetCapabilityTest.php
 !tests/wpunit/RestrictedUserMetaKeysTest.php
 !tests/wpunit/InsertTermCoreMetaTest.php
+!tests/wpunit/PostAuthorFromFieldTest.php
 !tests/wpunit/PostStatusFromFieldTest.php
 !tests/wpunit/DefaultShortcodeDataTest.php
 !tests/wpunit/AdminColumnsFuzzTest.php

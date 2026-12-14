@@ -80,6 +80,24 @@ class Hidden_Field_Parser extends Field_Data_Parser {
 	 * @throws \Jet_Form_Builder\Blocks\Exceptions\Render_Empty_Field
 	 */
 	private function compute_value() {
+		$value = $this->compute_server_value();
+
+		if ( is_null( $value ) ) {
+			// Falls back to the value sent by the browser.
+			return $this->value;
+		}
+
+		return $value;
+	}
+
+	/**
+	 * The value the server itself puts into the field, with the provenance
+	 * kept in $value_from_source.
+	 *
+	 * @return mixed Null when the field has no computed value.
+	 * @throws \Jet_Form_Builder\Blocks\Exceptions\Render_Empty_Field
+	 */
+	private function compute_server_value() {
 		/** @var Hidden_Field $hidden_type */
 		$hidden_type = clone jet_form_builder()->blocks->get_field_by_name( $this->type() );
 
@@ -89,8 +107,7 @@ class Hidden_Field_Parser extends Field_Data_Parser {
 		$hidden_type->set_preset();
 
 		if ( ! isset( $hidden_type->block_attrs['field_value'] ) ) {
-			// Falls back to the value sent by the browser.
-			return $this->value;
+			return null;
 		}
 
 		// Provenance of the value actually returned, including the fallback
@@ -98,6 +115,42 @@ class Hidden_Field_Parser extends Field_Data_Parser {
 		$this->value_from_source = $hidden_type->is_default_from_source();
 
 		return $hidden_type->block_attrs['field_value'];
+	}
+
+	/**
+	 * The value the form author configured for this field, computed again on
+	 * the server (Manual Input, a static value, the current user, the post
+	 * the form is on...), whatever the browser sent. Lets an action tell a
+	 * value the author placed in a rendered hidden field from one a visitor
+	 * typed into the request.
+	 *
+	 * Sources that read the submit request itself (URL parameter, referer,
+	 * a random string) and a field without a computed value give no
+	 * trusted value.
+	 *
+	 * @return mixed Null when there is no trusted value.
+	 */
+	public function get_server_value() {
+		$source = $this->settings['field_value'] ?? '';
+
+		if (
+			empty( $this->settings['_static_value'] )
+			&& ( ! is_string( $source ) || in_array( $source, array( 'query_var', 'referer_url', 'random_string' ), true ) )
+		) {
+			return null;
+		}
+
+		$from_source = $this->value_from_source;
+
+		try {
+			$value = $this->compute_server_value();
+		} catch ( \Exception $exception ) {
+			$value = null;
+		} finally {
+			$this->value_from_source = $from_source;
+		}
+
+		return Tools::is_empty( $value ) ? null : $value;
 	}
 
 	public function is_value_from_source(): bool {

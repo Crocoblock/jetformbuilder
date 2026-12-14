@@ -277,6 +277,7 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 **3.6.9**
 - SECURITY: Render static hidden field values only via the value attribute
+- SECURITY: Check the source of a post status and a post author sent by a form field in Insert/Update Post
 - ADD: Message Manager - global default messages for all forms
 - ADD: Minimum and maximum selection limits for Checkbox, Multiple Select, and Advanced Choices fields
 - ADD: Check Mark color control for Checkbox field

@@ -94,6 +94,225 @@
 	position: relative;
 }
 
+.jet-form-builder__number-control--group {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	gap: .375em;
+	min-width: 0;
+	width: 100%;
+	padding: var(--theme-form-field-padding, .5em 1em);
+	border: var(--theme-form-field-border-width, 1px) var(--theme-form-field-border-style, solid) var(--theme-form-field-border-initial-color, GrayText);
+	border-radius: var(--theme-form-field-border-radius, 3px);
+	background-color: var(--theme-form-field-background-initial-color, Field);
+	color: var(--theme-form-text-initial-color, FieldText);
+
+	&:focus-within {
+		outline: 2px solid var(--theme-form-field-border-focus-color, currentColor);
+		outline-offset: 2px;
+	}
+
+	&:has(input:is([aria-invalid="true"], :user-invalid)) {
+		border-color: var(--wp--preset--color--vivid-red, #b32d2e);
+	}
+
+	&:has(input:disabled) {
+		opacity: .65;
+	}
+}
+
+.jet-form-builder__number-control--group input.jet-form-builder__field:not([hidden]) {
+	flex: 1 1 0;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+	font: inherit;
+	letter-spacing: inherit;
+	color: inherit;
+}
+
+.jet-form-builder__number-control--group:has(> .jet-form-builder__number-stepper:not([hidden])) input[data-jfb-number-suffix] {
+	appearance: textfield;
+
+	&::-webkit-inner-spin-button,
+	&::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+}
+
+.jet-form-builder__number-editor {
+	display: grid;
+	flex: 1 1 0;
+	min-width: 0;
+
+	& > input,
+	& > span {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+
+	& > input.jet-form-builder__field {
+		transition: none;
+	}
+
+	& > input[data-jfb-number-display]:not(:focus),
+	& > span {
+		text-overflow: ellipsis;
+	}
+
+	& > span {
+		align-self: center;
+		overflow: hidden;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	&:focus-within > span {
+		visibility: hidden;
+	}
+
+	&:not(:focus-within):has(> span:not([hidden])) > input {
+		opacity: 0;
+	}
+}
+
+.jet-form-builder__number-affix {
+	max-width: 35%;
+	margin: 0;
+	cursor: text;
+	font: inherit;
+	overflow-wrap: break-word;
+	white-space: pre-wrap;
+}
+
+.jet-form-builder__number-space {
+	display: none;
+	flex: 1 1 0;
+	align-self: stretch;
+	min-width: 0;
+	margin: 0;
+	cursor: text;
+}
+
+.jet-form-builder__number-editor[data-jfb-number-width] ~ .jet-form-builder__number-space {
+	display: block;
+}
+
+.jet-form-builder__number-control--inline-suffix > .jet-form-builder__number-editor[data-jfb-number-width] {
+	flex: 0 1 auto;
+	min-inline-size: 1ch;
+
+	/* The mirror sizes the editor while the input and formatted text fill it. */
+	&::before {
+		content: attr(data-jfb-number-width);
+		grid-area: 1 / 1;
+		visibility: hidden;
+		white-space: pre;
+		overflow: hidden;
+	}
+
+	&:not(:focus-within):has(> span:not([hidden]))::before {
+		content: attr(data-jfb-number-formatted);
+	}
+
+	& > input.jet-form-builder__field:not([hidden]),
+	& > span {
+		inline-size: 0;
+		min-inline-size: 100%;
+	}
+
+	/* Give the caret room inside the gap without shifting the suffix. */
+	& > input.jet-form-builder__field:focus {
+		min-inline-size: calc(100% + .125em);
+	}
+}
+
+@supports (field-sizing: content) {
+	.jet-form-builder__number-editor--native ~ .jet-form-builder__number-space {
+		display: block;
+	}
+
+	.jet-form-builder__number-control--inline-suffix > .jet-form-builder__number-editor--native {
+		flex: 0 1 auto;
+		min-inline-size: 1ch;
+
+		& > input.jet-form-builder__field:not([hidden]) {
+			field-sizing: content;
+			inline-size: auto;
+		}
+	}
+}
+
+.jet-form-builder__number-stepper:not([hidden]) {
+	display: grid;
+	flex: 0 0 auto;
+	grid-template-rows: repeat(2, 1fr);
+
+	& > button {
+		display: grid;
+		place-items: center;
+		min-inline-size: 1.5em;
+		min-block-size: .875em;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 2px;
+		background: transparent;
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+		line-height: 1;
+		cursor: pointer;
+
+		&::before {
+			content: '';
+			border-inline: .25em solid transparent;
+			border-block-end: .35em solid currentColor;
+		}
+
+		&[data-jfb-number-step="down"]::before {
+			transform: rotate(180deg);
+		}
+
+		&:hover:not(:disabled) {
+			background-color: color-mix(in srgb, currentColor 12%, transparent);
+		}
+
+		&:focus-visible {
+			outline: 2px solid currentColor;
+			outline-offset: -2px;
+		}
+
+		&:disabled {
+			opacity: .4;
+			cursor: default;
+		}
+	}
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.jet-form-builder__number-control--group:not(:hover):not(:focus-within) > .jet-form-builder__number-stepper {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+@media (hover: none) and (pointer: coarse) {
+	.jet-form-builder__number-stepper:not([hidden]) {
+		display: none;
+	}
+}
+
+.jet-form-builder input[data-jfb-number-decimal][hidden] {
+	display: none !important;
+}
+
 .jet-form-builder__field-label {
 	cursor: pointer;
 	display: inline-flex;

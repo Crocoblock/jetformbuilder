@@ -2,6 +2,8 @@ import ChangeData from './ChangeData';
 import RangeData from './RangeData';
 import NoListenData from './NoListenData';
 import RenderStateData from './RenderStateData';
+import FormattedNumberData from './FormattedNumberData';
+import NativeNumberSuffixData from './NativeNumberSuffixData';
 import { setAttrs } from '../functions';
 
 const {
@@ -17,6 +19,8 @@ const getDataTypes = () => applyFilters(
 	[
 		RenderStateData,
 		RangeData,
+		FormattedNumberData,
+		NativeNumberSuffixData,
 		ChangeData,
 		NoListenData,
 	],

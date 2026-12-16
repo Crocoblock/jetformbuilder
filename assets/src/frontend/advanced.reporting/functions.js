@@ -133,31 +133,6 @@ function getValidationMessages( node ) {
 }
 
 /**
- * @param  restriction {Restriction}
- * @param  slug        {string}
- * @return {string}
- */
-function getMessageBySlug( restriction, slug ) {
-	const { reporting } = restriction;
-	const message       = reporting.messages[ slug ] ?? '';
-
-	if ( message ) {
-		return message;
-	}
-
-	const allMessages = window?.JetFormsValidation ?? false;
-
-	if ( false === allMessages ) {
-		return '';
-	}
-
-	const form         = reporting.input.getSubmit();
-	const { messages } = allMessages[ form.getFormId() ] ?? {};
-
-	return messages[ slug ] ?? '';
-}
-
-/**
  * @this {CustomBaseRestriction}
  */
 function observeFieldRestriction() {
@@ -242,7 +217,6 @@ function getErrorNode( wrapper ) {
 export {
 	getNodeValidationType,
 	getInheritValidationType,
-	getMessageBySlug,
 	getValidationMessages,
 	getPreparedRules,
 	setRestrictions,

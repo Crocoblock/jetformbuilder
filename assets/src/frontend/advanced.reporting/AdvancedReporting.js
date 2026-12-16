@@ -109,6 +109,16 @@ AdvancedReporting.prototype.setInput = function ( input ) {
 
 	ReportingInterface.prototype.setInput.call( this, input );
 };
+
+AdvancedReporting.prototype.getMessageBySlug = function ( slug ) {
+	const message = this.messages[ slug ];
+	if ( message ) {
+		return message;
+	}
+
+	const formId = this.input.getSubmit().getFormId();
+	return window.JetFormsValidation?.[ formId ]?.messages?.[ slug ] ?? '';
+};
 /**
  * @since 3.0.5 Introduced
  */

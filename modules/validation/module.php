@@ -790,6 +790,7 @@ final class Module implements
 				new Messages\Is_Empty_Value(),
 				new Messages\Is_Number_Min(),
 				new Messages\Is_Number_Max(),
+				new Messages\Is_Not_Valid_Number_Format(),
 				new Messages\Is_Char_Min(),
 				new Messages\Is_Char_Max(),
 				new Messages\Is_Not_Valid_Email(),

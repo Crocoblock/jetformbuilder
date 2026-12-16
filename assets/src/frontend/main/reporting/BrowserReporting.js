@@ -14,6 +14,17 @@ function BrowserReporting() {
 	this.reportFirst = function () {
 		const node = this.getNode();
 
+		if ( node.willValidate && !node.validity.valid ) {
+			const { top, bottom } = node.getBoundingClientRect();
+			const { innerHeight } = node.ownerDocument.defaultView;
+
+			// Smooth scrolling can dismiss the native tooltip before the field comes into view.
+			node.scrollIntoView( {
+				behavior: 'instant',
+				block: top < 0 || bottom > innerHeight ? 'center' : 'nearest',
+				inline: 'nearest',
+			} );
+		}
 		node.reportValidity();
 	};
 

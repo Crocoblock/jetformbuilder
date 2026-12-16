@@ -24,11 +24,14 @@ class Number_Field extends Base {
 	}
 
 	public function get_css_scheme() {
+		// Keep the specificity of ".jet-form-builder__field-wrap input" for existing styles.
+		$front_field = '.jet-form-builder__field-wrap :is(input, :where(.jet-form-builder__number-control--group)):not(:where(.jet-form-builder__number-control--group input))';
+
 		return array(
 			'field'              => '.jet-form-builder__field-wrap .components-input-control__input',
 			'backdrop'           => 'div.components-input-control__backdrop.components-input-control__backdrop.components-input-control__backdrop',
 			'container_backdrop' => '.components-input-control__container.components-input-control__container',
-			'front-field'        => '.jet-form-builder__field-wrap input',
+			'front-field'        => $front_field,
 			'wrapper'            => '.jet-form-builder__field-wrap',
 		);
 	}
@@ -78,6 +81,7 @@ class Number_Field extends Base {
 				'css_selector' => array(
 					'{{WRAPPER}} ' . $this->css_scheme['front-field']        => 'border-style:{{STYLE}};border-width:{{WIDTH}};border-radius:{{RADIUS}};border-color:{{COLOR}};',
 					'{{WRAPPER}} ' . $this->css_scheme['field']              => 'border-style:{{STYLE}};border-width:{{WIDTH}};border-radius:{{RADIUS}};border-color:{{COLOR}};',
+					'{{WRAPPER}} ' . $this->css_scheme['backdrop']           => 'border-style:{{STYLE}};border-width:{{WIDTH}};border-radius:{{RADIUS}};border-color:{{COLOR}};',
 				),
 			)
 		);

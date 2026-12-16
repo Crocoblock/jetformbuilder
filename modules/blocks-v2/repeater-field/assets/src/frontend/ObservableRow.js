@@ -45,6 +45,7 @@ ObservableRow.prototype.reObserve = function ( root ) {
 	this.isObserved = false;
 	const prevValues = {};
 	const prevNodeValues = {};
+	const prevEditingStates = new Map();
 
 	for ( const [ fieldName, value ] of Object.entries( this.value?.current || {} ) ) {
 		prevValues[ fieldName ] = cloneObservedValue( value );
@@ -53,13 +54,18 @@ ObservableRow.prototype.reObserve = function ( root ) {
 	for ( const input of this.getInputs() ) {
 		const fieldName = input.getName();
 
-		prevValues[ input.getName() ] = cloneObservedValue( input.getValue() );
+		prevValues[ fieldName ] = cloneObservedValue( input.getValue() );
+		const editingState = input.getReobserveState?.();
+		if ( undefined !== editingState ) {
+			prevEditingStates.set( fieldName, editingState );
+		}
 
 		if ( isNativeDateLikeInput( input ) ) {
 			prevNodeValues[ fieldName ] = input.nodes?.[ 0 ]?.value ?? '';
 		}
 	}
 
+	this.remove();
 	this.dataInputs  = {};
 	Observable.prototype.observe.call( this, root );
 	stampObservedInputs( this );
@@ -83,6 +89,9 @@ ObservableRow.prototype.reObserve = function ( root ) {
 		}
 
 		input.silenceSet( cloneObservedValue( prevValues[ fieldName ] ) );
+		if ( prevEditingStates.has( fieldName ) ) {
+			input.restoreReobserveState?.( prevEditingStates.get( fieldName ) );
+		}
 	}
 
 	this.parent.lastObserved.current = this;

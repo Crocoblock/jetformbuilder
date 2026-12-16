@@ -1,5 +1,3 @@
-import { getMessageBySlug } from '../functions';
-
 const {
 	      Restriction,
 	      CalculatedFormula,
@@ -48,7 +46,7 @@ AdvancedRestriction.prototype.getRawMessage = function () {
 	return 'Error';
 };
 AdvancedRestriction.prototype.getMessageBySlug = function ( slug ) {
-	return getMessageBySlug( this, slug );
+	return this.reporting.getMessageBySlug( slug );
 };
 
 AdvancedRestriction.prototype.onReady = function () {

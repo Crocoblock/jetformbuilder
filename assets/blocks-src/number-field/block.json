@@ -26,6 +26,27 @@
 			"type": "object",
 			"default": {}
 		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"suffix": {
+			"type": "string",
+			"default": ""
+		},
+		"suffix_position": {
+			"type": "string",
+			"enum": [ "end", "after_value" ],
+			"default": "end"
+		},
+		"separate_decimals": {
+			"type": "string",
+			"default": ""
+		},
+		"separate_thousands": {
+			"type": "string",
+			"default": ""
+		},
 		"min": {
 			"type": [
 				"number",

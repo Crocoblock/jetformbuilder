@@ -84,6 +84,7 @@ tests/wpunit/*
 !tests/wpunit/EscapeOutputSuppressionsTest.php
 !tests/wpunit/VerifyManuallyReplayIdentityTest.php
 !tests/wpunit/VerificationReplayIdentityTest.php
+!tests/wpunit/PaymentReturnUnknownTokenTest.php
 !tests/wpunit/VerifyManuallyWebhookBypassIsolationTest.php
 !tests/wpunit/SendEmailMacroShortcodeSecurityTest.php
 !tests/wpunit/MacroShortcodeNoticeTest.php

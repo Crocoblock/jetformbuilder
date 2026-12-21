@@ -6,7 +6,7 @@ const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const MODEL = process.env.AI_REVIEW_MODEL || "gpt-4.1-mini";
+const MODEL = process.env.AI_REVIEW_MODEL || "gpt-6-luna";
 
 async function main() {
   const eventPath = process.env.GITHUB_EVENT_PATH;

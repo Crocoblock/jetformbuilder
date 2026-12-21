@@ -10,7 +10,7 @@ jobs:
 
     # Job-level environment
     env:
-      AI_REVIEW_MODEL: gpt-5-mini
+      AI_REVIEW_MODEL: gpt-6-luna
 
     permissions:
       contents: read           # to read the repo

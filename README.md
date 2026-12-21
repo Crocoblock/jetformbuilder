@@ -8,6 +8,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.9.1
+* SECURITY: Prevent shortcode execution through the status query parameter when a form is rendered with Elementor Element Cache
+
 ## 3.6.9
 * SECURITY: Render static hidden field values only via the value attribute
 * SECURITY: Check the source of a post status and a post author sent by a form field in Insert/Update Post

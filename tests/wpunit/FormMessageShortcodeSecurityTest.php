@@ -300,8 +300,25 @@ class FormMessageShortcodeSecurityTest extends \Codeception\TestCase\WPTestCase 
 		return $builder->set_form_status( $status )->get_rendered_messages();
 	}
 
+	/**
+	 * The content is returned by a shortcode callback first, like a page builder
+	 * does it: only then do_shortcode() runs to its end and calls
+	 * unescape_invalid_shortcodes(). On bare content without a shortcode it
+	 * returns early and the check proves nothing.
+	 */
 	private function assertSafeAfterOuterShortcodePasses( string $content ): void {
-		do_shortcode( do_shortcode( $content ) );
+		add_shortcode(
+			'jfb_security_wrapper',
+			static function () use ( $content ) {
+				return $content;
+			}
+		);
+
+		try {
+			do_shortcode( do_shortcode( '[jfb_security_wrapper]' ) );
+		} finally {
+			remove_shortcode( 'jfb_security_wrapper' );
+		}
 
 		$this->assertSame( 0, $this->shortcode_calls );
 	}

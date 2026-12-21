@@ -112,3 +112,4 @@ tests/_envs/.env.local
 tests/_output/*
 !tests/_output/.gitignore
 tests/_support/_generated/
+!tests/wpunit/StatusMessageElementCacheShortcodeTest.php

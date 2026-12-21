@@ -126,14 +126,17 @@ class Message_Content_Processor {
 
 	/**
 	 * Keep literal brackets visible while preventing this value from introducing
-	 * shortcode syntax into a trusted template.
+	 * shortcode syntax into a trusted template or into a later do_shortcode() pass.
+	 *
+	 * Hexadecimal entities are required: a nested do_shortcode() (for example
+	 * Elementor Element Cache renders the widget inside its own shortcode) ends
+	 * with unescape_invalid_shortcodes(), which turns the decimal "&#91;"/"&#93;"
+	 * back into brackets before the the_content pass.
+	 *
+	 * @see Tools::neutralize_shortcodes()
 	 */
 	private function neutralize_shortcodes( string $content ): string {
-		return str_replace(
-			array( '[', ']' ),
-			array( '&#91;', '&#93;' ),
-			$content
-		);
+		return Tools::neutralize_shortcodes( $content );
 	}
 
 	private function finalize( $content ): string {

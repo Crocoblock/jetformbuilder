@@ -1,4 +1,5 @@
 import Observable from '../Observable';
+import cleanForeignElements from './cleanForeignElements';
 
 window.JetFormBuilder = window.JetFormBuilder ?? {};
 
@@ -8,6 +9,8 @@ function initForm( $scope ) {
 	if ( !form ) {
 		return;
 	}
+
+	cleanForeignElements( form );
 
 	const observable = new Observable();
 

@@ -70,11 +70,19 @@ abstract class Base_Scenario_Gateway extends \Jet_Form_Builder\Gateways\Base_Gat
 			return;
 		}
 
+		try {
+			// Throws when no payment matches the token in the return link
+			// (e.g. a stale, mistyped or already removed payment).
+			$record = $scenario->get_scenario_row( 'record', array() );
+		} catch ( Gateway_Exception $exception ) {
+			return;
+		}
+
 		// The stored request is replayed in the request of whoever opens the
 		// payment return link: run it as the user who submitted the form,
 		// without replacing the session of whoever is logged in there.
 		Submitter_Identity::run(
-			Submitter_Identity::of_record( $scenario->get_scenario_row( 'record', array() ) ),
+			Submitter_Identity::of_record( $record ),
 			function () use ( $scenario ) {
 				/**
 				 * Init actions for correct migrating

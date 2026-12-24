@@ -108,7 +108,36 @@ class Tools {
 	public static function sanitize_wysiwyg( $input ): string {
 		$input = wp_specialchars_decode( stripslashes( $input ), ENT_COMPAT );
 
-		return self::remove_plugin_block_delimiters( wp_kses_post( $input ) );
+		return self::remove_script_attributes(
+			self::remove_plugin_block_delimiters( self::kses_submitted( $input ) )
+		);
+	}
+
+	/**
+	 * The regex parser of wp_kses() (the only one before WordPress 7.2) can
+	 * give null for a very long comment. The value is kept as escaped text
+	 * then. An empty string is not a sign of a failure: a filter of the site
+	 * can reject the whole value.
+	 *
+	 * @param string $html
+	 *
+	 * @return string
+	 */
+	private static function kses_submitted( string $html ): string {
+		return wp_kses_post( $html ) ?? self::escape_failed_html( $html );
+	}
+
+	/**
+	 * Turns HTML that could not be cleaned into text. A shortcode in a comment
+	 * does not run, but would once the comment is text, so brackets are
+	 * encoded too.
+	 *
+	 * @param string $html
+	 *
+	 * @return string
+	 */
+	private static function escape_failed_html( string $html ): string {
+		return self::neutralize_shortcodes( esc_html( $html ) );
 	}
 
 	/**
@@ -120,6 +149,10 @@ class Tools {
 	 * attributes of the visitor when the post is displayed. Visitors do not
 	 * need such comments, other comments (<!--more-->, delimiters of other
 	 * blocks) stay.
+	 *
+	 * Backslashes are ignored when a delimiter is looked for: wp_insert_post()
+	 * removes them when it saves the post, so "\wp:jet-forms/..." becomes a
+	 * valid delimiter in the stored content.
 	 *
 	 * A delimiter whose name holds characters a block name cannot have
 	 * (backslashes, tags, entities) is removed as well: WordPress cleans the
@@ -139,29 +172,149 @@ class Tools {
 
 		do {
 			$previous = $html;
-			$html     = (string) preg_replace_callback(
-				'/<!--(.*?)(?:-->|$)/s',
-				static function ( $comment ) {
-					if ( ! preg_match( '/^\s*(?:\/\s*)?wp:\s*([^\s{}]*)/i', $comment[1], $delimiter ) ) {
-						return $comment[0];
-					}
+			$html     = '';
+			$offset   = 0;
 
-					$name = $delimiter[1];
+			// Plain string search: a long comment would exhaust the limits of a regex.
+			$start = strpos( $previous, '<!--' );
 
-					if (
-						! preg_match( '/^(?:[a-z][a-z0-9_-]*\/)?[a-z][a-z0-9_-]*$/i', $name ) ||
-						0 === stripos( $name, 'jet-forms/' )
-					) {
-						return '';
-					}
+			while ( false !== $start ) {
+				$end  = strpos( $previous, '-->', $start + 4 );
+				$next = false === $end ? strlen( $previous ) : $end + 3;
+				$body = substr( $previous, $start + 4, ( false === $end ? $next : $end ) - $start - 4 );
 
-					return $comment[0];
-				},
-				$html
-			);
+				$html .= substr( $previous, $offset, $start - $offset );
+
+				if ( ! self::is_plugin_block_delimiter( $body ) ) {
+					$html .= substr( $previous, $start, $next - $start );
+				}
+
+				$offset = $next;
+				$start  = strpos( $previous, '<!--', $offset );
+			}
+
+			$html .= substr( $previous, $offset );
 		} while ( $html !== $previous );
 
 		return $html;
+	}
+
+	/**
+	 * Whether the text of an HTML comment is a block delimiter to remove, see
+	 * remove_plugin_block_delimiters().
+	 *
+	 * @param string $comment Text between "<!--" and "-->".
+	 *
+	 * @return bool
+	 */
+	private static function is_plugin_block_delimiter( string $comment ): bool {
+		foreach ( array( $comment, str_replace( '\\', '', $comment ) ) as $body ) {
+			if (
+				preg_match( '/^\s*+(?:\/\s*+)?wp:\s*+([^\s{}]*+)/i', $body, $delimiter ) &&
+				(
+					! preg_match( '/^(?:[a-z][a-z0-9_-]*\/)?[a-z][a-z0-9_-]*$/i', $delimiter[1] ) ||
+					0 === stripos( $delimiter[1], 'jet-forms/' )
+				)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Removes the attributes that make an element a field, a formula, a
+	 * condition or a macro for the form script: data-jfb*, data-value,
+	 * data-formula, data-dynamic-value, data-field-name, data-switch-on,
+	 * data-validation-* and any attribute that holds a "JFB_FIELD::" macro.
+	 *
+	 * Submitted HTML can be saved as post content next to a form. A formatting
+	 * element left open there (<b ...> without </b>) is repeated by the
+	 * browser inside the form that follows, with all its attributes, so the
+	 * place of the element in the source does not protect the form.
+	 *
+	 * Unlike sanitize_data_html(), which cleans data printed inside a form,
+	 * this keeps ids, class names, HTML comments (blocks, <!--more-->) and
+	 * other data-* attributes: they are ordinary parts of post content.
+	 *
+	 * For submitted values only. sanitize_text_field() does not call it,
+	 * because templates of the form are printed through that method and the
+	 * form author's own macros and settings must stay in them.
+	 *
+	 * @param string $html Output of wp_kses_post().
+	 *
+	 * @return string
+	 */
+	public static function remove_script_attributes( string $html ): string {
+		return self::filter_tag_attributes(
+			$html,
+			static function ( string $name, string $value ): bool {
+				if ( preg_match( '/^data-(?:jfb|validation-|(?:value|formula|dynamic-value|field-name|switch-on)$)/', $name ) ) {
+					return false;
+				}
+
+				$value = html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+				// Backslashes are removed when the value is saved as a post.
+				return false === stripos( str_replace( '\\', '', $value ), 'JFB_FIELD::' );
+			}
+		);
+	}
+
+	/**
+	 * Removes attributes from tags. Tags and attributes are split the way the
+	 * HTML standard does it: ">" in a quoted value does not end the tag. kses
+	 * encodes it, but a site can replace kses with its own callback. The ones that stay are left byte for byte:
+	 * wp_kses_hair() decodes entities since WordPress 7, and "&#x5B;" turned
+	 * into "[" would start a shortcode. If the regex engine fails, the value is
+	 * returned as escaped text: neither lost nor left uncleaned.
+	 *
+	 * @param string   $html
+	 * @param callable $keep Gets the lowercase name and the value as written, returns whether to keep it.
+	 *
+	 * @return string
+	 */
+	private static function filter_tag_attributes( string $html, callable $keep ): string {
+		// Possessive: a long attribute must not exhaust the backtrack limit.
+		$pattern = '([^ \t\n\f\r\/>][^ \t\n\f\r\/>=]*+)(?:[ \t\n\f\r]*+=[ \t\n\f\r]*+("[^"]*+"|\'[^\']*+\'|[^ \t\n\f\r>"\'][^ \t\n\f\r>]*+))?+';
+
+		// A tag left open at the end of the value can be closed by the markup after it.
+		$result = preg_replace_callback(
+			'/<([a-z][^ \t\n\f\r\/>]*+)((?:[ \t\n\f\r\/]++|' . $pattern . ')*+)(?<end>>|\z)/i',
+			static function ( $tag ) use ( $keep, $pattern ) {
+				$attributes = rtrim( $tag[2] );
+				$is_closed  = '/' === substr( $attributes, -1 );
+				$attributes = $is_closed ? substr( $attributes, 0, -1 ) : $attributes;
+
+				if ( '' === trim( $attributes ) ) {
+					return $tag[0];
+				}
+
+				$found = preg_match_all( '/' . $pattern . '/', $attributes, $parsed, PREG_SET_ORDER );
+
+				if ( false === $found ) {
+					return self::escape_failed_html( $tag[0] );
+				}
+
+				$kept = array();
+
+				foreach ( $parsed as $attribute ) {
+					if ( $keep( strtolower( $attribute[1] ), trim( $attribute[2] ?? '', '"\'' ) ) ) {
+						$kept[] = $attribute[0];
+					}
+				}
+
+				if ( count( $kept ) === $found ) {
+					return $tag[0];
+				}
+
+				return '<' . $tag[1] . ( $kept ? ' ' . implode( ' ', $kept ) : '' ) . ( $is_closed ? ' /' : '' ) . $tag['end'];
+			},
+			$html
+		);
+
+		return $result ?? self::escape_failed_html( $html );
 	}
 
 	/**
@@ -665,7 +818,7 @@ class Tools {
 			return esc_url_raw( $source );
 		}
 
-		return self::sanitize_text_field( $source );
+		return self::remove_script_attributes( self::sanitize_text_field( $source ) );
 	}
 
 	/**
@@ -995,10 +1148,9 @@ class Tools {
 	 * data-jfb-macro element inside the form is rendered as an HTML macro.
 	 * wp_kses_post() keeps data-* attributes, so it does not stop this.
 	 *
-	 * Expects kses output. Attributes are read with wp_kses_hair(), the same
-	 * parser kses used to build them, so text inside a quoted value (e.g.
-	 * title='a data-jfb-x="') is never taken for an attribute and the quotes
-	 * stay balanced. A tag is rebuilt only when it really has a data-jfb-*
+	 * Expects kses output. Whole attributes are read, so text inside a quoted
+	 * value (e.g. title='a data-jfb-x="') is never taken for an attribute and
+	 * the quotes stay balanced. A tag is rebuilt only when it really has a data-jfb-*
 	 * attribute; all other tags and text are left byte for byte.
 	 *
 	 * @param string $html Output of wp_kses_post() or similar.
@@ -1010,36 +1162,11 @@ class Tools {
 			return $html;
 		}
 
-		// kses output: a tag never contains ">" (wp_kses_split() ends it there).
-		return (string) preg_replace_callback(
-			'/<([a-z][a-z0-9-]*)(\s[^>]*?)?(\/?)>/i',
-			static function ( $tag ) {
-				$attributes = $tag[2] ?? '';
-
-				if ( '' === $attributes || false === stripos( $attributes, 'data-jfb-' ) ) {
-					return $tag[0];
-				}
-
-				$parsed  = wp_kses_hair( $attributes, wp_allowed_protocols() );
-				$kept    = array();
-				$removed = false;
-
-				foreach ( $parsed as $name => $attribute ) {
-					if ( 0 === stripos( (string) $name, 'data-jfb-' ) ) {
-						$removed = true;
-						continue;
-					}
-
-					$kept[] = $attribute['whole'];
-				}
-
-				if ( ! $removed ) {
-					return $tag[0];
-				}
-
-				return '<' . $tag[1] . ( $kept ? ' ' . implode( ' ', $kept ) : '' ) . ( '' !== $tag[3] ? ' /' : '' ) . '>';
-			},
-			$html
+		return self::filter_tag_attributes(
+			$html,
+			static function ( string $name ): bool {
+				return 0 !== strpos( $name, 'data-jfb-' );
+			}
 		);
 	}
 
@@ -1397,7 +1524,7 @@ class Tools {
 		if ( $sanitize_callback && is_callable( $sanitize_callback ) ) {
 			$filtered = call_user_func( $sanitize_callback, $filtered );
 		} elseif ( $replace_enqueue && false !== strpos( $filtered, '<' ) ) {
-			$filtered = self::remove_plugin_block_delimiters( wp_kses_post( $filtered ) );
+			$filtered = self::remove_plugin_block_delimiters( self::kses_submitted( $filtered ) );
 		}
 
 		return trim( $filtered );

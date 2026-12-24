@@ -8,6 +8,9 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.9.2
+* SECURITY: Prevent XSS via submitted post content placed before an embedded form
+
 ## 3.6.9.1
 * SECURITY: Prevent shortcode execution through the status query parameter when a form is rendered with Elementor Element Cache
 

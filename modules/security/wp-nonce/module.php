@@ -3,6 +3,7 @@
 
 namespace JFB_Modules\Security\Wp_Nonce;
 
+use Jet_Form_Builder\Classes\Tools;
 use JFB_Components\Module\Base_Module_It;
 use JFB_Modules\Security\Exceptions\Spam_Exception;
 
@@ -85,7 +86,20 @@ class Module implements Base_Module_It {
 			esc_attr( $field_id ),
 			esc_attr( self::KEY ),
 			esc_attr( wp_create_nonce( $this->get_nonce_id() ) )
-		) . wp_referer_field( false );
+		) . $this->get_referer_field();
+	}
+
+	/**
+	 * Referrer field of WordPress. It holds the address of the request, and
+	 * esc_url() does not always encode square brackets in it (an address with
+	 * "//" in the query keeps those in parameter names). WordPress runs
+	 * do_shortcode() over the page after the form is rendered, so the brackets
+	 * are printed as entities. The browser submits the same value.
+	 *
+	 * @see Tools::neutralize_shortcodes()
+	 */
+	private function get_referer_field(): string {
+		return Tools::neutralize_shortcodes( wp_referer_field( false ) );
 	}
 
 	public function verify( $nonce ): bool {

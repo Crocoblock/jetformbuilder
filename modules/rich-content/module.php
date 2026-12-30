@@ -648,7 +648,15 @@ class Module implements Base_Module_It {
 				}
 
 				$token = Runtime_Shortcode_Renderer::generate_token( $content, $runtime_values->all() );
-				$runtime_values->set( $token, $resolved );
+
+				if (
+					self::is_custom_macro( $macro_match[1] )
+					|| self::is_author_preset( $macro_match[1], $resolved )
+				) {
+					$runtime_values->set_site_value( $token, $resolved );
+				} else {
+					$runtime_values->set( $token, $resolved );
+				}
 
 				return $token;
 			},
@@ -741,15 +749,36 @@ class Module implements Base_Module_It {
 	 * issues-tracker #20703, which is specifically about a *submitted field*
 	 * macro, not a preset source's own lookup.
 	 *
+	 * Only a preset written in the template is parsed. While the values of
+	 * submitted fields are still tokens, `jet_preset` in the text comes from
+	 * the author (the template, or a field value the author typed) or from a
+	 * custom macro (code of the site). Otherwise a template that is only
+	 * `%field%` would let a visitor send a preset. For the same reason a field
+	 * value inside the author's preset is escaped as a part of a JSON string:
+	 * it fills one setting and cannot add others.
+	 *
 	 * @param string $content
 	 *
 	 * @return string
 	 */
 	private function parse_dynamic_preset_json( string $content ): string {
-		$pass        = $this->current_pass();
-		$values      = $pass ? $pass['runtime_values']->all() : array();
-		$untokenized = $values ? Runtime_Shortcode_Renderer::restore( $content, $values ) : $content;
-		$parsed      = Tools::to_string( $this->get_dynamic_preset()->parse_json( $untokenized ) );
+		$pass         = $this->current_pass();
+		$site_values  = $pass ? $pass['runtime_values']->site_values() : array();
+		$field_values = $pass ? $pass['runtime_values']->field_values() : array();
+		$untokenized  = $site_values ? Runtime_Shortcode_Renderer::restore( $content, $site_values ) : $content;
+
+		if ( false === strpos( $untokenized, 'jet_preset' ) ) {
+			return $content;
+		}
+
+		if ( $field_values ) {
+			$untokenized = Runtime_Shortcode_Renderer::restore(
+				$untokenized,
+				array_map( array( self::class, 'escape_json_string_part' ), $field_values )
+			);
+		}
+
+		$parsed = Tools::to_string( $this->get_dynamic_preset()->parse_json( $untokenized ) );
 
 		if ( $parsed === $untokenized ) {
 			// Identity pass-through (the overwhelming majority of content:
@@ -763,6 +792,48 @@ class Module implements Base_Module_It {
 		}
 
 		return $this->protect_preset_result( $parsed, $pass, $untokenized );
+	}
+
+	/**
+	 * Whether the result of a macro comes from code of the site. `%field::label%`
+	 * looks the same, but returns the submitted value when no option matches it.
+	 *
+	 * @param string $macro Macro without percent signs.
+	 *
+	 * @return bool
+	 */
+	private static function is_custom_macro( string $macro ): bool {
+		// The name is the part before the first filter, as in Macros_Parser.
+		$name = explode( '|', $macro )[0];
+
+		return false !== strpos( $name, '::' )
+			&& substr( $name, -strlen( Field_Label_Macro::SUFFIX ) ) !== Field_Label_Macro::SUFFIX;
+	}
+
+	/**
+	 * Whether `%field%` gave a preset that the author typed as the value of the
+	 * field, in a hidden field or in an option.
+	 *
+	 * @param string $macro    Macro without percent signs.
+	 * @param string $resolved Its result.
+	 *
+	 * @return bool
+	 */
+	private static function is_author_preset( string $macro, string $resolved ): bool {
+		return false !== strpos( $resolved, 'jet_preset' )
+			&& false === strpos( $macro, '|' )
+			&& Author_Field_Value::is_author_value( $macro );
+	}
+
+	/**
+	 * @param string $value
+	 *
+	 * @return string The value for a place between the quotes of a JSON string.
+	 */
+	private static function escape_json_string_part( string $value ): string {
+		$json = wp_json_encode( $value );
+
+		return is_string( $json ) ? substr( $json, 1, -1 ) : '';
 	}
 
 	/**

@@ -9,6 +9,8 @@ use Jet_Form_Builder\Classes\Resources\Uploaded_File;
 use Jet_Form_Builder\Classes\Tools;
 use Jet_Form_Builder\Exceptions\Action_Exception;
 use Jet_Form_Builder\Request\Request_Tools;
+use JFB_Modules\Rich_Content;
+use JFB_Modules\Rich_Content\Author_Field_Value;
 
 // If this file is called directly, abort.
 if ( ! defined( 'WPINC' ) ) {
@@ -31,6 +33,15 @@ class Send_Email_Action extends Base {
 	private $from_name    = '';
 	private $attachments  = array();
 	private $headers      = '';
+
+	/**
+	 * Reply-To as the form author wrote it, an empty string if the author wrote
+	 * none. Only this text may be parsed as a template (macros, shortcodes, a
+	 * preset). Null for an action built by code: such code sets its own Reply-To.
+	 *
+	 * @var string|null
+	 */
+	private $author_reply_to = null;
 
 	public function get_name() {
 		return __( 'Send Email', 'jet-form-builder' );
@@ -169,9 +180,12 @@ class Send_Email_Action extends Base {
 		);
 		$this->set_from_name( $from_name );
 
+		$default_reply_to      = $this->get_default_reply_to();
+		$this->author_reply_to = $this->is_author_reply_to() ? $default_reply_to : '';
+
 		$reply_to = apply_filters(
 			'jet-form-builder/send-email/reply-to',
-			$this->get_default_reply_to(),
+			$default_reply_to,
 			$this
 		);
 		$this->set_reply_to( $reply_to );
@@ -353,6 +367,104 @@ class Send_Email_Action extends Base {
 			default:
 				return '';
 		}
+	}
+
+	/**
+	 * Whether the whole Reply-To may be parsed as a template: macros, shortcodes
+	 * and dynamic presets. A value sent by the visitor is data and is used as is.
+	 *
+	 * Once code of the site has changed the author's text, the answer is "no":
+	 * the new value can hold a submitted one. See format_reply_to().
+	 *
+	 * @return bool
+	 */
+	public function is_reply_to_template(): bool {
+		return $this->can_parse_reply_to( $this->is_unchanged_reply_to() );
+	}
+
+	private function can_parse_reply_to( bool $parse ): bool {
+		/**
+		 * Whether to resolve macros, shortcodes and presets in Reply-To. Return
+		 * true only when your own code replaces the whole value with a template
+		 * and nothing in it comes from the visitor: otherwise a visitor can read
+		 * data of other users and run shortcodes. Return false to parse nothing.
+		 *
+		 * When other code has added something to the author's text, the filter
+		 * runs twice: with false for the whole value, and, if the answer is no,
+		 * with true for the author's part only.
+		 *
+		 * @param bool              $parse  True when the text to parse is exactly the text of the form author.
+		 * @param Send_Email_Action $action
+		 */
+		return (bool) apply_filters(
+			'jet-form-builder/send-email/parse-reply-to',
+			$parse,
+			$this
+		);
+	}
+
+	private function is_unchanged_reply_to(): bool {
+		return null === $this->author_reply_to
+			|| ( '' !== $this->author_reply_to && $this->author_reply_to === $this->reply_to );
+	}
+
+	/**
+	 * Resolves the template in Reply-To. When code of the site has added
+	 * something to the author's text, only the author's part is resolved.
+	 */
+	public function format_reply_to() {
+		if ( $this->is_reply_to_template() ) {
+			$this->set_reply_to( Rich_Content\Module::rich( $this->reply_to ) );
+
+			return;
+		}
+
+		if (
+			$this->is_unchanged_reply_to()
+			|| '' === $this->author_reply_to
+			|| false === strpos( $this->reply_to, $this->author_reply_to )
+			|| ! $this->can_parse_reply_to( true )
+		) {
+			return;
+		}
+
+		$this->set_reply_to(
+			str_replace(
+				$this->author_reply_to,
+				Rich_Content\Module::rich( $this->author_reply_to ),
+				$this->reply_to
+			)
+		);
+	}
+
+	/**
+	 * Reply-To is written by the form author: the "Custom email" setting, or a
+	 * field whose value is the text the author typed in the form.
+	 *
+	 * With no text of the author (nothing chosen, "Admin email", an empty custom
+	 * address...) the answer is "no": the value can only come from code, which
+	 * may return a submitted value. See is_reply_to_template().
+	 *
+	 * @return bool
+	 */
+	private function is_author_reply_to(): bool {
+		$reply_to = ! empty( $this->settings['reply_to'] ) ? $this->settings['reply_to'] : 'form';
+
+		if ( 'custom' === $reply_to ) {
+			return ! empty( $this->settings['reply_to_email'] );
+		}
+
+		if ( 'form' !== $reply_to ) {
+			return false;
+		}
+
+		$field = $this->settings['reply_from_field'] ?? '';
+
+		if ( ! is_string( $field ) || '' === $field ) {
+			return false;
+		}
+
+		return Author_Field_Value::is_author_value( $field );
 	}
 
 	public function get_default_subject(): string {

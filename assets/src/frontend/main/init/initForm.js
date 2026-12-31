@@ -1,16 +1,14 @@
 import Observable from '../Observable';
-import cleanForeignElements from './cleanForeignElements';
+import prepareForm from './prepareForm';
 
 window.JetFormBuilder = window.JetFormBuilder ?? {};
 
 function initForm( $scope ) {
 	const form = $scope[ 0 ].querySelector( 'form.jet-form-builder' );
 
-	if ( !form ) {
+	if ( !form || !prepareForm( form ) ) {
 		return;
 	}
-
-	cleanForeignElements( form );
 
 	const observable = new Observable();
 

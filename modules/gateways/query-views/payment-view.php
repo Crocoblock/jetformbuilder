@@ -77,6 +77,26 @@ class Payment_View extends View_Base {
 	}
 
 	/**
+	 * The transaction ID comes from the return link. A value like `00` would be
+	 * compared as a number and match any ID that starts with a letter.
+	 *
+	 * @param array|int|string $columns
+	 *
+	 * @return array
+	 */
+	public static function prepare_columns( $columns ): array {
+		$conditions = parent::prepare_columns( $columns );
+
+		foreach ( $conditions as &$condition ) {
+			if ( 'transaction_id' === ( $condition['values'][0] ?? '' ) && empty( $condition['format'] ) ) {
+				$condition['format'] = '%s';
+			}
+		}
+
+		return $conditions;
+	}
+
+	/**
 	 * @param Query_Builder $builder
 	 */
 	public function get_prepared_join( Query_Builder $builder ) {

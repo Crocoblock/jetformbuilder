@@ -70,11 +70,18 @@ abstract class Base_Scenario_Gateway extends \Jet_Form_Builder\Gateways\Base_Gat
 			return;
 		}
 
+		try {
+			$record = $scenario->get_scenario_row( 'record', array() );
+		} catch ( Gateway_Exception $exception ) {
+			// There is no such payment: the link is not ours or was changed.
+			return;
+		}
+
 		// The stored request is replayed in the request of whoever opens the
 		// payment return link: run it as the user who submitted the form,
 		// without replacing the session of whoever is logged in there.
 		Submitter_Identity::run(
-			Submitter_Identity::of_record( $scenario->get_scenario_row( 'record', array() ) ),
+			Submitter_Identity::of_record( $record ),
 			function () use ( $scenario ) {
 				/**
 				 * Init actions for correct migrating

@@ -18,6 +18,8 @@ class PaypalPayNowTransactionTest extends \Codeception\TestCase\WPTestCase {
 		parent::setUp();
 
 		$this->previous_execution_builder = Execution_Builder::$instance;
+
+		( new Payment_Model() )->create();
 	}
 
 	public function tearDown(): void {
@@ -48,7 +50,7 @@ class PaypalPayNowTransactionTest extends \Codeception\TestCase\WPTestCase {
 		}
 
 		$this->assertSame(
-			array( 'start', 'rollback', 'update:AMOUNT_MISMATCH' ),
+			array( 'start', 'rollback', 'start', 'update:AMOUNT_MISMATCH', 'commit' ),
 			$builder->operations
 		);
 		$this->assertSame( 'AMOUNT_MISMATCH', $scenario->get_scenario_row( 'status' ) );
@@ -127,6 +129,14 @@ class PaypalPayNowTransactionTest extends \Codeception\TestCase\WPTestCase {
 	}
 
 	private function scenario( array $row ): Pay_Now {
+		if ( isset( $row['id'] ) ) {
+			// The stored status is read from the table before a result is saved.
+			$GLOBALS['wpdb']->replace(
+				Payment_Model::table(),
+				$row + array( 'transaction_id' => "ORDER-{$row['id']}" )
+			);
+		}
+
 		$scenario = new PaypalTransactionScenario();
 		$property = new \ReflectionProperty( Scenario_Logic_Base::class, 'queried_row' );
 		$property->setAccessible( true );

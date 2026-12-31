@@ -27,6 +27,8 @@ class Capture_Payment_Action extends Base_Action {
 	public function action_headers() {
 		return array(
 			'Content-Type' => 'application/json',
+			// The amount and the payer are saved from the answer; a short one has only the status.
+			'Prefer'       => 'return=representation',
 		);
 	}
 

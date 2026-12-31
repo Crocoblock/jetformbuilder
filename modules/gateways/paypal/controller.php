@@ -121,6 +121,22 @@ class Controller extends \Jet_Form_Builder\Gateways\Base_Scenario_Gateway {
 	}
 
 	/**
+	 * Drops the stored token, so the next request asks PayPal for a new one.
+	 */
+	public function forget_current_token() {
+		delete_transient(
+			self::token_transient(
+				$this->current_gateway( 'client_id' ),
+				$this->current_gateway( 'secret' )
+			)
+		);
+	}
+
+	private static function token_transient( $client_id, $secret ): string {
+		return 'jet_fb_pp_token_' . md5( $client_id . $secret );
+	}
+
+	/**
 	 * @param $form_id
 	 *
 	 * @return mixed|string
@@ -167,7 +183,7 @@ class Controller extends \Jet_Form_Builder\Gateways\Base_Scenario_Gateway {
 				esc_html( $secret )
 			);
 		}
-		$hash  = 'jet_fb_pp_token_' . md5( $client_id . $secret );
+		$hash  = self::token_transient( $client_id, $secret );
 		$token = get_transient( $hash );
 
 		if ( $token ) {

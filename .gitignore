@@ -36,6 +36,7 @@ tests/_support/*
 tests/wpunit/*
 !tests/wpunit/GeneratorContextSecurityTest.php
 !tests/wpunit/PaypalPayNowTransactionTest.php
+!tests/wpunit/PaypalReturnLinkTest.php
 !tests/wpunit/TrustedPriceResolverTest.php
 !tests/wpunit/PresetAccessControlTest.php
 !tests/wpunit/PresetSourceQueryVarSanitizationTest.php

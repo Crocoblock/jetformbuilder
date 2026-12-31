@@ -38,9 +38,10 @@ class Send_Email_Hooks {
 		$email->set_from_address(
 			Rich_Content\Module::rich( $email->get_from_address() )
 		);
-		$email->set_reply_to(
-			Rich_Content\Module::rich( $email->get_reply_to() )
-		);
+
+		// An address the visitor sent is data: parsed as a template, it would
+		// read data of other users and run shortcodes.
+		$email->format_reply_to();
 
 		if ( ! is_email( $email->get_from_address() ) ) {
 			$email->set_from_address( get_option( 'admin_email' ) );

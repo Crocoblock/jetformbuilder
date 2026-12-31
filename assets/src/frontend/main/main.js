@@ -35,6 +35,7 @@ import {
 	resetInputRegistry,
 } from './inputs/functions';
 import initForm from './init/initForm';
+import prepareForm from './init/prepareForm';
 import BaseHtmlAttr from './attrs/BaseHtmlAttr';
 import queryByAttrValue from './html.macro/queryByAttrValue';
 import iterateComments from './html.macro/iterateComments';
@@ -96,6 +97,7 @@ window.JetFormBuilderFunctions = {
 	resetRuntimeRegistries,
 	setPostContext,
 	refreshPostContext,
+	prepareForm,
 };
 
 document.addEventListener( 'DOMContentLoaded', applyUserAgents );

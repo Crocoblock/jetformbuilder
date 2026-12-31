@@ -114,5 +114,6 @@ tests/_output/*
 tests/_support/_generated/
 !tests/wpunit/StatusMessageElementCacheShortcodeTest.php
 !tests/wpunit/SubmittedHtmlScriptAttributesTest.php
+!tests/wpunit/FormMarkupIdentityTest.php
 !tests/wpunit/SendEmailReplyToTest.php
 !tests/wpunit/UserMacroFilterTest.php

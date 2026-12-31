@@ -66,8 +66,30 @@ class Macro_Runtime_Values {
 		return $this->escape_html_field_values;
 	}
 
+	/**
+	 * Tokens whose values do not come from the visitor: custom macros
+	 * (`%Name::macro%`, code of the site) and presets typed by the author as
+	 * the value of a field.
+	 *
+	 * @var array Token => value.
+	 */
+	private $site_values = array();
+
 	public function set( string $token, string $value ) {
 		$this->values[ $token ] = $value;
+	}
+
+	public function set_site_value( string $token, string $value ) {
+		$this->set( $token, $value );
+		$this->site_values[ $token ] = $value;
+	}
+
+	public function site_values(): array {
+		return $this->site_values;
+	}
+
+	public function field_values(): array {
+		return array_diff_key( $this->values, $this->site_values );
 	}
 
 	public function all(): array {

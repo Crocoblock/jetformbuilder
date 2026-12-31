@@ -616,6 +616,40 @@ class Jet_Popup implements Base_Module_It {
 	window.JFBJetPopupReinitBound = true;
 	window.JetFormBuilder = window.JetFormBuilder || {};
 
+	/**
+	 * For a page that still has the main script of an older version, without
+	 * prepareForm(): a formatting tag left open before the form wraps its first
+	 * field. It is dangerous only with instructions of the plugin; an ordinary
+	 * <strong> or <a> is not.
+	 *
+	 * Tags and instructions are the same as in
+	 * assets/src/frontend/main/init/cleanForeignElements.js
+	 */
+	function hasForeignInstructions( form ) {
+		const { closest, querySelector } = window.Element.prototype;
+		const tags = 'a, b, big, code, em, font, i, nobr, s, small, strike, strong, tt, u';
+		const isInstruction = ( { name, value } ) => (
+			/^data-(jfb|validation-|(value|formula|dynamic-value|field-name|switch-on)$)/.test( name ) ||
+			value.includes( 'JFB_FIELD::' ) ||
+			( 'class' === name && /(^|\s)(jet-form-builder|jet-fb-|jfb[-_])/.test( value ) )
+		);
+
+		let node = closest.call(
+			querySelector.call( form, 'input[name="_jet_engine_booking_form_id"]' ) || form,
+			tags
+		);
+
+		while ( node ) {
+			if ( [ ...node.attributes ].some( isInstruction ) ) {
+				return true;
+			}
+
+			node = node.parentElement && closest.call( node.parentElement, tags );
+		}
+
+		return false;
+	}
+
 	function initPopupForms( $container ) {
 		if ( ! $container || ! $container.length || ! window.JetFormBuilderAbstract?.Observable ) {
 			return;
@@ -642,6 +676,19 @@ class Jet_Popup implements Base_Module_It {
 
 			if ( existing?.rootNode === form ) {
 				form.setAttribute( 'data-jfb-popup-initialized', '1' );
+				return;
+			}
+
+			const prepareForm = window.JetFormBuilderFunctions?.prepareForm;
+
+			// This form is started without initForm(), so it has to be prepared here.
+			if ( 'function' === typeof prepareForm ) {
+				if ( ! prepareForm( form ) ) {
+					return;
+				}
+			} else if ( hasForeignInstructions( form ) ) {
+				// Without its scripts the form could be submitted with empty calculated fields.
+				window.Element.prototype.remove.call( form );
 				return;
 			}
 

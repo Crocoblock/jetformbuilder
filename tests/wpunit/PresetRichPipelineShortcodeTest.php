@@ -117,4 +117,77 @@ class PresetRichPipelineShortcodeTest extends \Codeception\TestCase\WPTestCase {
 			Rich_Content_Module::rich( 'Thanks [' . self::MARKER_TAG . ']' )
 		);
 	}
+
+	private function submit_value( $value, string $block = 'text-field' ): void {
+		jet_fb_context()->set_parsers( parse_blocks( '<!-- wp:jet-forms/' . $block . ' {"name":"note"} /-->' ) );
+		jet_fb_context()->update_request( $value, 'note' );
+	}
+
+	private function reset_context(): void {
+		$property = new \ReflectionProperty( \Jet_Form_Builder\Request\Parser_Context::class, 'parsers' );
+		$property->setAccessible( true );
+		$property->setValue( jet_fb_context(), array() );
+	}
+
+	/**
+	 * A template that is only `%field%` must not turn a submitted value into
+	 * a preset: the value is text in every setting that goes through rich().
+	 */
+	public function testSubmittedPresetJsonStaysText(): void {
+		$_GET['f'] = 'resolved';
+		$this->submit_value( $this->preset(), 'wysiwyg-field' );
+
+		/** @var Rich_Content_Module $module */
+		$module = jet_form_builder()->module( 'rich-content' );
+
+		try {
+			foreach ( array( '%note%', ' %note% ' ) as $template ) {
+				$expected = str_replace( '%note%', $this->preset(), $template );
+
+				$this->assertSame( $expected, Rich_Content_Module::rich( $template ) );
+				$this->assertSame( $expected, $module->rich_trusted( $template ) );
+				$this->assertSame( $expected, Rich_Content_Module::rich_email_html( $template ) );
+				$this->assertSame( $expected, apply_filters( Rich_Content_Module::HOOK, $template ) );
+			}
+		} finally {
+			$this->reset_context();
+		}
+	}
+
+	/**
+	 * Backward compatibility: a preset written by the author may take a part
+	 * of its settings from a field.
+	 */
+	public function testAuthorPresetWithFieldMacroIsResolved(): void {
+		$_GET['f'] = 'resolved';
+		$this->submit_value( 'f' );
+
+		$template = str_replace( '"f"', '"%note%"', $this->preset() );
+
+		try {
+			$this->assertStringContainsString( '%note%', $template );
+			$this->assertSame( 'resolved', Rich_Content_Module::rich( $template ) );
+		} finally {
+			$this->reset_context();
+		}
+	}
+
+	/**
+	 * A value inside the author's preset fills one setting. It cannot close
+	 * the string and add or replace other settings.
+	 */
+	public function testSubmittedValueCannotAddSettingsToAuthorPreset(): void {
+		$_GET['f']     = 'resolved';
+		$_GET['other'] = 'other value';
+		$this->submit_value( 'f","current_field_key":"other","query_var":"other' );
+
+		$template = str_replace( '"f"}', '"%note%"}', $this->preset() );
+
+		try {
+			$this->assertStringContainsString( '%note%', $template );
+			$this->assertStringNotContainsString( 'other value', Rich_Content_Module::rich( $template ) );
+		} finally {
+			$this->reset_context();
+		}
+	}
 }

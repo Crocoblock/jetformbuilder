@@ -4,7 +4,7 @@ Tags: blocks, forms, form builder, contact form, gutenberg, gutenberg forms, mul
 Requires at least: 6.1
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 3.6.9.2
+Stable tag: 3.6.9.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -274,6 +274,11 @@ Once you set the <a href="https://jetformbuilder.com/features/how-to-use-store-f
 You can report security bugs through the Patchstack Vulnerability Disclosure Program. The Patchstack team help validate, triage and handle any security vulnerabilities. [Report a security vulnerability.](https://patchstack.com/database/vdp/jetformbuilder)
 
 == Changelog ==
+
+## 3.6.9.3
+- SECURITY: Prevent disclosure of user data and shortcode execution through submitted values in Send Email Reply-To and dynamic presets
+- SECURITY: Prevent XSS via a form of another block that imitates a plugin form
+- SECURITY: Prevent shortcode execution through the address of a page with a form
 
 **3.6.9.2**
 - SECURITY: Prevent XSS via submitted post content placed before an embedded form

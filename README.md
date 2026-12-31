@@ -8,6 +8,11 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 
 ## ChangeLog
 
+## 3.6.9.3
+* SECURITY: Prevent disclosure of user data and shortcode execution through submitted values in Send Email Reply-To and dynamic presets
+* SECURITY: Prevent XSS via a form of another block that imitates a plugin form
+* SECURITY: Prevent shortcode execution through the address of a page with a form
+
 ## 3.6.9.2
 * SECURITY: Prevent XSS via submitted post content placed before an embedded form
 
